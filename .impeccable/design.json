@@ -1,0 +1,641 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-20T18:56:00Z",
+  "title": "Design System: GitHub Repositories Viewer",
+  "extensions": {
+    "colorMeta": {
+      "accent": {
+        "role": "primary",
+        "displayName": "Bootpack Cerulean",
+        "canonical": "#005d8f",
+        "tonalRamp": [
+          "oklch(22% 0.06 238)",
+          "oklch(32% 0.08 238)",
+          "oklch(44% 0.11 238)",
+          "oklch(56% 0.12 236)",
+          "oklch(68% 0.10 232)",
+          "oklch(80% 0.07 228)",
+          "oklch(90% 0.04 224)",
+          "oklch(96% 0.02 222)"
+        ]
+      },
+      "accent-hover": {
+        "role": "primary",
+        "displayName": "Deep Marine",
+        "canonical": "#004970",
+        "tonalRamp": [
+          "oklch(19% 0.05 238)",
+          "oklch(28% 0.07 238)",
+          "oklch(38% 0.09 238)",
+          "oklch(50% 0.11 238)",
+          "oklch(62% 0.10 234)",
+          "oklch(75% 0.07 230)",
+          "oklch(87% 0.04 226)",
+          "oklch(95% 0.02 222)"
+        ]
+      },
+      "accent-soft": {
+        "role": "primary",
+        "displayName": "Sky Mist Wash",
+        "canonical": "#e6f3f9",
+        "tonalRamp": [
+          "oklch(24% 0.04 228)",
+          "oklch(36% 0.06 228)",
+          "oklch(48% 0.07 228)",
+          "oklch(62% 0.07 226)",
+          "oklch(74% 0.06 224)",
+          "oklch(86% 0.04 222)",
+          "oklch(94% 0.025 220)",
+          "oklch(98% 0.01 218)"
+        ]
+      },
+      "accent-soft-hover": {
+        "role": "primary",
+        "displayName": "Sky Mist Hover",
+        "canonical": "#d1e9f5",
+        "tonalRamp": [
+          "oklch(24% 0.05 228)",
+          "oklch(36% 0.07 228)",
+          "oklch(48% 0.08 228)",
+          "oklch(60% 0.08 226)",
+          "oklch(72% 0.07 224)",
+          "oklch(84% 0.05 222)",
+          "oklch(92% 0.03 220)",
+          "oklch(97% 0.015 218)"
+        ]
+      },
+      "accent-border": {
+        "role": "primary",
+        "displayName": "Bootpack Sky Blue",
+        "canonical": "#2787b7",
+        "tonalRamp": [
+          "oklch(22% 0.05 232)",
+          "oklch(34% 0.08 232)",
+          "oklch(46% 0.10 232)",
+          "oklch(58% 0.11 232)",
+          "oklch(70% 0.10 230)",
+          "oklch(81% 0.07 226)",
+          "oklch(90% 0.04 224)",
+          "oklch(96% 0.02 222)"
+        ]
+      },
+      "accent-ink": {
+        "role": "primary",
+        "displayName": "Deep Marine Ink",
+        "canonical": "#004970",
+        "tonalRamp": [
+          "oklch(19% 0.05 238)",
+          "oklch(28% 0.07 238)",
+          "oklch(38% 0.09 238)",
+          "oklch(50% 0.11 238)",
+          "oklch(62% 0.10 234)",
+          "oklch(75% 0.07 230)",
+          "oklch(87% 0.04 226)",
+          "oklch(95% 0.02 222)"
+        ]
+      },
+      "accent-rail": {
+        "role": "primary",
+        "displayName": "Bright Sky Rail",
+        "canonical": "#38a3d6",
+        "tonalRamp": [
+          "oklch(24% 0.06 230)",
+          "oklch(36% 0.09 230)",
+          "oklch(48% 0.11 230)",
+          "oklch(60% 0.12 230)",
+          "oklch(68% 0.12 228)",
+          "oklch(80% 0.08 225)",
+          "oklch(90% 0.04 222)",
+          "oklch(96% 0.02 220)"
+        ]
+      },
+      "rail-bg": {
+        "role": "neutral",
+        "displayName": "Deep Maritime Slate",
+        "canonical": "#101720",
+        "tonalRamp": [
+          "oklch(16% 0.018 248)",
+          "oklch(24% 0.020 248)",
+          "oklch(34% 0.020 248)",
+          "oklch(46% 0.018 248)",
+          "oklch(58% 0.015 248)",
+          "oklch(72% 0.012 248)",
+          "oklch(86% 0.008 248)",
+          "oklch(95% 0.004 248)"
+        ]
+      },
+      "rail-surface": {
+        "role": "neutral",
+        "displayName": "Harbor Slate",
+        "canonical": "#1a2431",
+        "tonalRamp": [
+          "oklch(18% 0.020 248)",
+          "oklch(26% 0.022 248)",
+          "oklch(36% 0.022 248)",
+          "oklch(48% 0.020 248)",
+          "oklch(60% 0.016 248)",
+          "oklch(74% 0.012 248)",
+          "oklch(87% 0.008 248)",
+          "oklch(96% 0.004 248)"
+        ]
+      },
+      "rail-surface-hover": {
+        "role": "neutral",
+        "displayName": "Lifted Maritime Slate",
+        "canonical": "#222f3f",
+        "tonalRamp": [
+          "oklch(20% 0.022 248)",
+          "oklch(29% 0.024 248)",
+          "oklch(40% 0.024 248)",
+          "oklch(52% 0.020 248)",
+          "oklch(64% 0.016 248)",
+          "oklch(76% 0.012 248)",
+          "oklch(88% 0.008 248)",
+          "oklch(96% 0.004 248)"
+        ]
+      },
+      "rail-border": {
+        "role": "neutral",
+        "displayName": "Slate Hairline",
+        "canonical": "#253344",
+        "tonalRamp": [
+          "oklch(21% 0.022 248)",
+          "oklch(30% 0.024 248)",
+          "oklch(42% 0.024 248)",
+          "oklch(54% 0.020 248)",
+          "oklch(66% 0.016 248)",
+          "oklch(78% 0.012 248)",
+          "oklch(89% 0.008 248)",
+          "oklch(96% 0.004 248)"
+        ]
+      },
+      "rail-fg": {
+        "role": "neutral",
+        "displayName": "Ice Mist",
+        "canonical": "#f1f5f8",
+        "tonalRamp": [
+          "oklch(20% 0.008 240)",
+          "oklch(32% 0.010 240)",
+          "oklch(46% 0.011 240)",
+          "oklch(60% 0.011 240)",
+          "oklch(74% 0.010 240)",
+          "oklch(86% 0.008 240)",
+          "oklch(95% 0.006 240)",
+          "oklch(98% 0.003 240)"
+        ]
+      },
+      "rail-muted": {
+        "role": "neutral",
+        "displayName": "Cool Steel",
+        "canonical": "#93a3b5",
+        "tonalRamp": [
+          "oklch(20% 0.016 246)",
+          "oklch(32% 0.019 246)",
+          "oklch(45% 0.022 246)",
+          "oklch(58% 0.022 246)",
+          "oklch(70% 0.020 246)",
+          "oklch(81% 0.015 246)",
+          "oklch(90% 0.009 246)",
+          "oklch(96% 0.004 246)"
+        ]
+      },
+      "canvas": {
+        "role": "neutral",
+        "displayName": "Cool Mist Canvas",
+        "canonical": "#f3f6f9",
+        "tonalRamp": [
+          "oklch(20% 0.008 242)",
+          "oklch(32% 0.010 242)",
+          "oklch(46% 0.011 242)",
+          "oklch(60% 0.011 242)",
+          "oklch(74% 0.010 242)",
+          "oklch(86% 0.008 242)",
+          "oklch(95% 0.006 242)",
+          "oklch(98% 0.003 242)"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Crisp Sheet White",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "oklch(20% 0.002 242)",
+          "oklch(34% 0.002 242)",
+          "oklch(48% 0.002 242)",
+          "oklch(62% 0.002 242)",
+          "oklch(76% 0.002 242)",
+          "oklch(88% 0.002 242)",
+          "oklch(96% 0.001 242)",
+          "oklch(100% 0 0)"
+        ]
+      },
+      "surface-subtle": {
+        "role": "neutral",
+        "displayName": "Frost Sheet",
+        "canonical": "#f8fafc",
+        "tonalRamp": [
+          "oklch(22% 0.006 242)",
+          "oklch(34% 0.008 242)",
+          "oklch(48% 0.009 242)",
+          "oklch(62% 0.009 242)",
+          "oklch(76% 0.008 242)",
+          "oklch(88% 0.006 242)",
+          "oklch(95% 0.004 242)",
+          "oklch(99% 0.003 242)"
+        ]
+      },
+      "surface-hover": {
+        "role": "neutral",
+        "displayName": "Cool Hover Tint",
+        "canonical": "#eef3f7",
+        "tonalRamp": [
+          "oklch(22% 0.009 242)",
+          "oklch(34% 0.011 242)",
+          "oklch(48% 0.012 242)",
+          "oklch(62% 0.012 242)",
+          "oklch(76% 0.010 242)",
+          "oklch(88% 0.008 242)",
+          "oklch(94% 0.006 242)",
+          "oklch(98% 0.003 242)"
+        ]
+      },
+      "border": {
+        "role": "neutral",
+        "displayName": "Mist Hairline",
+        "canonical": "#dce4ec",
+        "tonalRamp": [
+          "oklch(22% 0.012 244)",
+          "oklch(34% 0.014 244)",
+          "oklch(48% 0.016 244)",
+          "oklch(62% 0.016 244)",
+          "oklch(74% 0.014 244)",
+          "oklch(85% 0.012 244)",
+          "oklch(92% 0.009 244)",
+          "oklch(97% 0.004 244)"
+        ]
+      },
+      "border-strong": {
+        "role": "neutral",
+        "displayName": "Steel Rule",
+        "canonical": "#c3d0dc",
+        "tonalRamp": [
+          "oklch(22% 0.014 244)",
+          "oklch(34% 0.017 244)",
+          "oklch(48% 0.019 244)",
+          "oklch(60% 0.019 244)",
+          "oklch(72% 0.017 244)",
+          "oklch(83% 0.014 244)",
+          "oklch(91% 0.010 244)",
+          "oklch(96% 0.005 244)"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Deep Navy Ink",
+        "canonical": "#0f172a",
+        "tonalRamp": [
+          "oklch(17% 0.025 256)",
+          "oklch(26% 0.026 256)",
+          "oklch(36% 0.025 256)",
+          "oklch(48% 0.022 256)",
+          "oklch(60% 0.018 256)",
+          "oklch(74% 0.013 256)",
+          "oklch(87% 0.008 256)",
+          "oklch(96% 0.004 256)"
+        ]
+      },
+      "ink-secondary": {
+        "role": "neutral",
+        "displayName": "Slate Ink",
+        "canonical": "#435366",
+        "tonalRamp": [
+          "oklch(20% 0.020 248)",
+          "oklch(30% 0.022 248)",
+          "oklch(42% 0.024 248)",
+          "oklch(54% 0.022 248)",
+          "oklch(66% 0.018 248)",
+          "oklch(78% 0.013 248)",
+          "oklch(89% 0.008 248)",
+          "oklch(96% 0.004 248)"
+        ]
+      },
+      "ink-muted": {
+        "role": "neutral",
+        "displayName": "Muted Steel",
+        "canonical": "#5c6f84",
+        "tonalRamp": [
+          "oklch(20% 0.018 246)",
+          "oklch(32% 0.022 246)",
+          "oklch(44% 0.024 246)",
+          "oklch(54% 0.024 246)",
+          "oklch(66% 0.020 246)",
+          "oklch(78% 0.014 246)",
+          "oklch(89% 0.009 246)",
+          "oklch(96% 0.004 246)"
+        ]
+      },
+      "status-open-bg": {
+        "role": "semantic",
+        "displayName": "Open Emerald Wash",
+        "canonical": "#ecfdf5",
+        "tonalRamp": [
+          "oklch(24% 0.05 162)",
+          "oklch(36% 0.08 162)",
+          "oklch(48% 0.11 162)",
+          "oklch(60% 0.12 162)",
+          "oklch(74% 0.10 162)",
+          "oklch(86% 0.06 162)",
+          "oklch(94% 0.03 162)",
+          "oklch(98% 0.015 162)"
+        ]
+      },
+      "status-open-fg": {
+        "role": "semantic",
+        "displayName": "Open Emerald Ink",
+        "canonical": "#047857",
+        "tonalRamp": [
+          "oklch(22% 0.06 162)",
+          "oklch(34% 0.09 162)",
+          "oklch(46% 0.12 162)",
+          "oklch(56% 0.13 162)",
+          "oklch(68% 0.11 162)",
+          "oklch(80% 0.08 162)",
+          "oklch(90% 0.04 162)",
+          "oklch(96% 0.02 162)"
+        ]
+      },
+      "status-open-border": {
+        "role": "semantic",
+        "displayName": "Open Emerald Rule",
+        "canonical": "#a7f3d0",
+        "tonalRamp": [
+          "oklch(24% 0.05 162)",
+          "oklch(36% 0.08 162)",
+          "oklch(48% 0.11 162)",
+          "oklch(62% 0.11 162)",
+          "oklch(76% 0.09 162)",
+          "oklch(88% 0.07 162)",
+          "oklch(94% 0.04 162)",
+          "oklch(98% 0.02 162)"
+        ]
+      },
+      "status-merged-bg": {
+        "role": "semantic",
+        "displayName": "Merged Violet Wash",
+        "canonical": "#f5f3ff",
+        "tonalRamp": [
+          "oklch(24% 0.07 290)",
+          "oklch(36% 0.11 290)",
+          "oklch(48% 0.14 290)",
+          "oklch(60% 0.14 290)",
+          "oklch(74% 0.10 290)",
+          "oklch(86% 0.06 290)",
+          "oklch(94% 0.03 290)",
+          "oklch(97% 0.015 290)"
+        ]
+      },
+      "status-merged-fg": {
+        "role": "semantic",
+        "displayName": "Merged Violet Ink",
+        "canonical": "#6d28d9",
+        "tonalRamp": [
+          "oklch(22% 0.09 290)",
+          "oklch(34% 0.14 290)",
+          "oklch(46% 0.19 290)",
+          "oklch(56% 0.20 290)",
+          "oklch(68% 0.15 290)",
+          "oklch(80% 0.09 290)",
+          "oklch(90% 0.05 290)",
+          "oklch(96% 0.02 290)"
+        ]
+      },
+      "status-merged-border": {
+        "role": "semantic",
+        "displayName": "Merged Violet Rule",
+        "canonical": "#ddd6fe",
+        "tonalRamp": [
+          "oklch(24% 0.07 290)",
+          "oklch(36% 0.11 290)",
+          "oklch(48% 0.14 290)",
+          "oklch(62% 0.13 290)",
+          "oklch(76% 0.09 290)",
+          "oklch(88% 0.06 290)",
+          "oklch(94% 0.03 290)",
+          "oklch(98% 0.015 290)"
+        ]
+      },
+      "status-closed-bg": {
+        "role": "semantic",
+        "displayName": "Closed Crimson Wash",
+        "canonical": "#fef2f2",
+        "tonalRamp": [
+          "oklch(24% 0.07 24)",
+          "oklch(36% 0.11 24)",
+          "oklch(48% 0.14 24)",
+          "oklch(60% 0.13 24)",
+          "oklch(74% 0.09 24)",
+          "oklch(86% 0.05 24)",
+          "oklch(94% 0.025 24)",
+          "oklch(97% 0.012 24)"
+        ]
+      },
+      "status-closed-fg": {
+        "role": "semantic",
+        "displayName": "Closed & Danger Crimson",
+        "canonical": "#b91c1c",
+        "tonalRamp": [
+          "oklch(22% 0.08 24)",
+          "oklch(34% 0.13 24)",
+          "oklch(46% 0.18 24)",
+          "oklch(56% 0.18 24)",
+          "oklch(68% 0.14 24)",
+          "oklch(80% 0.09 24)",
+          "oklch(90% 0.04 24)",
+          "oklch(96% 0.02 24)"
+        ]
+      },
+      "status-closed-border": {
+        "role": "semantic",
+        "displayName": "Closed Crimson Rule",
+        "canonical": "#fecaca",
+        "tonalRamp": [
+          "oklch(24% 0.07 24)",
+          "oklch(36% 0.11 24)",
+          "oklch(48% 0.14 24)",
+          "oklch(62% 0.13 24)",
+          "oklch(76% 0.09 24)",
+          "oklch(87% 0.06 24)",
+          "oklch(94% 0.03 24)",
+          "oklch(98% 0.015 24)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "headline": {
+        "displayName": "Page Headline",
+        "purpose": "Top-level h1 page titles in the white workspace header (1.5rem mobile, 1.75rem sm+)."
+      },
+      "title": {
+        "displayName": "Sheet & Band Title",
+        "purpose": "Repository band names, dashboard titles, form headings, and auth/error card headings."
+      },
+      "body": {
+        "displayName": "Operational Body",
+        "purpose": "Descriptions, PR/commit titles, empty states, and AI summary prose (max 72ch)."
+      },
+      "label": {
+        "displayName": "Control Label",
+        "purpose": "Buttons, filter pills, form labels, and compact uppercase section headers."
+      },
+      "mono-meta": {
+        "displayName": "Tabular Telemetry",
+        "purpose": "Counts, commit SHAs, PR numbers, repo chips, and relative or formatted timestamps."
+      }
+    },
+    "shadows": [
+      {
+        "name": "none",
+        "value": "none",
+        "purpose": "Flat, opaque sheet system with zero drop shadows and zero backdrop blur; depth is conveyed strictly via tonal surface contrast and 1px hairline borders."
+      },
+      {
+        "name": "drawer-scrim",
+        "value": "rgba(0, 0, 0, 0.5)",
+        "purpose": "Flat modal backdrop behind the mobile slide-over navigation drawer."
+      }
+    ],
+    "motion": [
+      {
+        "name": "duration-fast",
+        "value": "150ms",
+        "purpose": "Color, border, and background transitions on buttons, filter pills, nav items, and list rows."
+      },
+      {
+        "name": "ease-default",
+        "value": "cubic-bezier(0.4, 0, 0.2, 1)",
+        "purpose": "Standard easing for hover, active, and disclosure state transitions."
+      },
+      {
+        "name": "focus-ring",
+        "value": "2px solid var(--accent); outline-offset: 2px",
+        "purpose": "Keyboard focus visibility across all interactive elements."
+      }
+    ],
+    "breakpoints": [
+      { "name": "sm", "value": "640px" },
+      { "name": "lg", "value": "1024px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Bootpack Cerulean primary CTA used for Refresh, New Dashboard, Save & Connect, and AI Summary.",
+      "html": "<button type=\"button\" class=\"ds-btn-primary\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 12h14\"/><path d=\"M12 5v14\"/></svg>New Dashboard</button>",
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; gap: 8px; background: var(--accent, #005d8f); color: var(--surface, #ffffff); font-family: var(--font-sans, 'Public Sans', sans-serif); font-size: 14px; font-weight: 600; line-height: 1.4; padding: 8px 16px; border: none; border-radius: 8px; cursor: pointer; transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1); } .ds-btn-primary:hover { background: var(--accent-hover, #004970); } .ds-btn-primary:focus-visible { outline: 2px solid var(--accent, #005d8f); outline-offset: 2px; } .ds-btn-primary:disabled { opacity: 0.55; cursor: not-allowed; }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Crisp white bordered button for secondary actions like Edit Dashboard, Load, and Cancel.",
+      "html": "<button type=\"button\" class=\"ds-btn-secondary\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z\"/></svg>Edit Dashboard</button>",
+      "css": ".ds-btn-secondary { display: inline-flex; align-items: center; gap: 6px; background: var(--surface, #ffffff); color: var(--ink, #0f172a); font-family: var(--font-sans, 'Public Sans', sans-serif); font-size: 12px; font-weight: 600; line-height: 1.33; padding: 8px 14px; border: 1px solid var(--border-strong, #c3d0dc); border-radius: 8px; cursor: pointer; transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1), border-color 150ms; } .ds-btn-secondary:hover { background: var(--surface-hover, #eef3f7); } .ds-btn-secondary:focus-visible { outline: 2px solid var(--accent, #005d8f); outline-offset: 2px; }"
+    },
+    {
+      "name": "Filter Pill",
+      "kind": "chip",
+      "refersTo": "filter-pill",
+      "description": "Toggleable toolbar filter button showing default and sky-mist active pressed states.",
+      "html": "<div class=\"ds-pill-row\"><button type=\"button\" class=\"ds-filter-pill\" aria-pressed=\"false\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect width=\"20\" height=\"5\" x=\"2\" y=\"3\" rx=\"1\"/><path d=\"M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8\"/><path d=\"M10 12h4\"/></svg>Include archived</button><button type=\"button\" class=\"ds-filter-pill ds-filter-pill-active\" aria-pressed=\"true\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"18\" cy=\"18\" r=\"3\"/><circle cx=\"6\" cy=\"6\" r=\"3\"/><path d=\"M13 6h3a2 2 0 0 1 2 2v7\"/><line x1=\"6\" x2=\"6\" y1=\"9\" y2=\"21\"/></svg>Open PRs only</button></div>",
+      "css": ".ds-pill-row { display: inline-flex; flex-wrap: wrap; gap: 8px; } .ds-filter-pill { display: inline-flex; align-items: center; gap: 6px; background: var(--surface, #ffffff); color: var(--ink-secondary, #435366); font-family: var(--font-sans, 'Public Sans', sans-serif); font-size: 12px; font-weight: 600; padding: 8px 12px; border: 1px solid var(--border-strong, #c3d0dc); border-radius: 8px; cursor: pointer; transition: background-color 150ms, border-color 150ms, color 150ms; } .ds-filter-pill:hover { background: var(--surface-hover, #eef3f7); color: var(--ink, #0f172a); } .ds-filter-pill-active { background: var(--accent-soft, #e6f3f9); border-color: var(--accent, #005d8f); color: var(--accent-ink, #004970); } .ds-filter-pill-active:hover { background: var(--accent-soft-hover, #d1e9f5); color: var(--accent-ink, #004970); } .ds-filter-pill:focus-visible { outline: 2px solid var(--accent, #005d8f); outline-offset: 2px; }"
+    },
+    {
+      "name": "Search Input",
+      "kind": "input",
+      "refersTo": "input-text",
+      "description": "Crisp white search input with leading search icon and Bootpack Cerulean focus border.",
+      "html": "<div class=\"ds-search-wrap\"><svg class=\"ds-search-icon\" width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><path d=\"m21 21-4.3-4.3\"/></svg><input type=\"text\" class=\"ds-input\" placeholder=\"Filter repositories by name or description...\" aria-label=\"Filter repositories\" /></div>",
+      "css": ".ds-search-wrap { position: relative; max-width: 340px; width: 100%; } .ds-search-icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--ink-muted, #5c6f84); pointer-events: none; } .ds-input { width: 100%; background: var(--surface, #ffffff); color: var(--ink, #0f172a); font-family: var(--font-sans, 'Public Sans', sans-serif); font-size: 14px; padding: 8px 12px 8px 36px; border: 1px solid var(--border-strong, #c3d0dc); border-radius: 8px; transition: border-color 150ms; } .ds-input::placeholder { color: var(--ink-muted, #5c6f84); } .ds-input:focus { border-color: var(--accent, #005d8f); outline: none; }"
+    },
+    {
+      "name": "Dark Rail Navigation",
+      "kind": "nav",
+      "refersTo": "nav-rail-item",
+      "description": "Deep maritime slate left navigation rail items with bright sky active indicator dot and monospace counts.",
+      "html": "<nav class=\"ds-rail\" aria-label=\"Main navigation\"><a href=\"#\" class=\"ds-rail-link ds-rail-link-active\"><span class=\"ds-rail-label\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M9 20H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H20a2 2 0 0 1 2 2v5\"/><circle cx=\"13\" cy=\"12\" r=\"2\"/><path d=\"M18 19c-2.8 0-5-2.2-5-5v8\"/><circle cx=\"20\" cy=\"19\" r=\"2\"/></svg>Repositories</span><span class=\"ds-rail-dot\" aria-hidden=\"true\"></span></a><a href=\"#\" class=\"ds-rail-link\"><span class=\"ds-rail-label\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect width=\"7\" height=\"9\" x=\"3\" y=\"3\" rx=\"1\"/><rect width=\"7\" height=\"5\" x=\"14\" y=\"3\" rx=\"1\"/><rect width=\"7\" height=\"9\" x=\"14\" y=\"12\" rx=\"1\"/><rect width=\"7\" height=\"5\" x=\"3\" y=\"16\" rx=\"1\"/></svg>Dashboards</span><span class=\"ds-rail-count\">4</span></a></nav>",
+      "css": ".ds-rail { width: 220px; background: var(--rail-bg, #101720); padding: 12px; border-radius: 10px; display: flex; flex-direction: column; gap: 4px; font-family: var(--font-sans, 'Public Sans', sans-serif); } .ds-rail-link { display: flex; align-items: center; justify-content: space-between; padding: 8px 10px; border-radius: 6px; font-size: 14px; font-weight: 500; color: var(--rail-muted, #93a3b5); text-decoration: none; transition: background-color 150ms, color 150ms; } .ds-rail-link:hover { background: rgba(26, 36, 49, 0.7); color: var(--rail-fg, #f1f5f8); } .ds-rail-link-active { background: var(--rail-surface, #1a2431); color: #ffffff; } .ds-rail-link-active svg { color: var(--accent-rail, #38a3d6); } .ds-rail-label { display: inline-flex; align-items: center; gap: 10px; } .ds-rail-dot { width: 6px; height: 6px; border-radius: 9999px; background: var(--accent-rail, #38a3d6); } .ds-rail-count { font-family: var(--font-mono, 'JetBrains Mono', monospace); font-size: 12px; font-variant-numeric: tabular-nums; color: var(--rail-muted, #93a3b5); }"
+    },
+    {
+      "name": "Status Badges",
+      "kind": "chip",
+      "refersTo": "badge-status-open",
+      "description": "Semantic pill badges for open, merged, and closed pull requests and issues.",
+      "html": "<div class=\"ds-badge-group\"><span class=\"ds-badge ds-badge-open\">open</span><span class=\"ds-badge ds-badge-merged\">merged</span><span class=\"ds-badge ds-badge-closed\">closed</span></div>",
+      "css": ".ds-badge-group { display: inline-flex; gap: 8px; } .ds-badge { display: inline-flex; align-items: center; padding: 3px 8px; border-radius: 9999px; border: 1px solid transparent; font-family: var(--font-sans, 'Public Sans', sans-serif); font-size: 11px; font-weight: 600; line-height: 1; text-transform: capitalize; } .ds-badge-open { background: var(--status-open-bg, #ecfdf5); color: var(--status-open-fg, #047857); border-color: var(--status-open-border, #a7f3d0); } .ds-badge-merged { background: var(--status-merged-bg, #f5f3ff); color: var(--status-merged-fg, #6d28d9); border-color: var(--status-merged-border, #ddd6fe); } .ds-badge-closed { background: var(--status-closed-bg, #fef2f2); color: var(--status-closed-fg, #b91c1c); border-color: var(--status-closed-border, #fecaca); }"
+    },
+    {
+      "name": "Quick Range Segmented Control",
+      "kind": "custom",
+      "refersTo": "button-primary",
+      "description": "Compact monospace date-range preset switcher for dashboard activity windows.",
+      "html": "<div class=\"ds-preset-group\" role=\"group\" aria-label=\"Quick range\"><button type=\"button\" class=\"ds-preset-btn\">24h</button><button type=\"button\" class=\"ds-preset-btn ds-preset-active\">7d</button><button type=\"button\" class=\"ds-preset-btn\">14d</button><button type=\"button\" class=\"ds-preset-btn\">30d</button></div>",
+      "css": ".ds-preset-group { display: inline-flex; background: var(--surface, #ffffff); border: 1px solid var(--border-strong, #c3d0dc); border-radius: 8px; padding: 2px; gap: 2px; } .ds-preset-btn { border: none; background: transparent; color: var(--ink-secondary, #435366); font-family: var(--font-mono, 'JetBrains Mono', monospace); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; padding: 4px 10px; border-radius: 6px; cursor: pointer; transition: background-color 150ms, color 150ms; } .ds-preset-btn:hover { color: var(--ink, #0f172a); } .ds-preset-active { background: var(--accent, #005d8f); color: #ffffff; } .ds-preset-active:hover { color: #ffffff; }"
+    },
+    {
+      "name": "Repository Ledger Band",
+      "kind": "card",
+      "refersTo": "repo-band",
+      "description": "Signature elevated white sheet pairing repository identity, right-aligned monospace metrics, and hairline-divided PR rows.",
+      "html": "<article class=\"ds-band\"><div class=\"ds-band-head\"><div><a href=\"#\" class=\"ds-band-title\"><span class=\"ds-band-owner\">bootpack / </span>client-portal</a><p class=\"ds-band-desc\">Next.js client portal and billing dashboard</p></div><div class=\"ds-band-metrics\"><span class=\"ds-pr-pill\">2 open PRs</span><span>4 collaborators</span><span>2h ago</span></div></div><div class=\"ds-band-sub\"><a href=\"#\" class=\"ds-pr-row\"><span class=\"ds-pr-title\">Refine invoice PDF export layout</span><span class=\"ds-pr-num\">#142</span></a></div></article>",
+      "css": ".ds-band { background: var(--surface, #ffffff); border: 1px solid var(--border, #dce4ec); border-radius: 12px; overflow: hidden; font-family: var(--font-sans, 'Public Sans', sans-serif); max-width: 640px; } .ds-band-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 16px 20px; } .ds-band-title { font-size: 16px; font-weight: 700; letter-spacing: -0.015em; color: var(--ink, #0f172a); text-decoration: none; } .ds-band-title:hover { color: var(--accent, #005d8f); } .ds-band-owner { font-weight: 400; color: var(--ink-muted, #5c6f84); } .ds-band-desc { margin: 4px 0 0; font-size: 12px; color: var(--ink-secondary, #435366); } .ds-band-metrics { display: flex; align-items: center; gap: 12px; font-family: var(--font-mono, 'JetBrains Mono', monospace); font-size: 12px; font-variant-numeric: tabular-nums; color: var(--ink-muted, #5c6f84); } .ds-pr-pill { background: var(--accent-soft, #e6f3f9); color: var(--accent-ink, #004970); font-weight: 600; padding: 2px 10px; border-radius: 9999px; transition: background-color 150ms; } .ds-pr-pill:hover { background: var(--accent-soft-hover, #d1e9f5); } .ds-band-sub { border-top: 1px solid var(--border, #dce4ec); background: rgba(248, 250, 252, 0.6); } .ds-pr-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 20px; text-decoration: none; transition: background-color 150ms; } .ds-pr-row:hover { background: var(--surface-hover, #eef3f7); } .ds-pr-title { font-size: 14px; font-weight: 600; color: var(--ink, #0f172a); } .ds-pr-row:hover .ds-pr-title { color: var(--accent, #005d8f); } .ds-pr-num { font-family: var(--font-mono, 'JetBrains Mono', monospace); font-size: 12px; font-variant-numeric: tabular-nums; color: var(--ink-muted, #5c6f84); }"
+    }
+  ],
+  "narrative": {
+    "northStar": "Studio Kanban Ledger",
+    "overview": "GitHub Repositories Viewer treats multi-repository triage like a calm, high-density agency operations desk anchored in Bootpack Digital's brand palette. A persistent deep maritime slate navigation rail anchors the left edge of the viewport, framing a cool mist working canvas where crisp white ledger sheets hold repositories, collaborators, pull requests, commits, and AI activity summaries.\n\nEvery visual decision serves rapid scanning during standups, client check-ins, and PR reviews. Surfaces separate through cool tonal contrast and crisp 1px mist hairlines rather than drop shadows or translucent glass effects. Bootpack Cerulean (#005d8f) and Sky Blue (#2787b7 / #38a3d6) are held in reserve for primary actions, active filters, and current navigation state, while JetBrains Mono aligns every count, commit SHA, PR number, and timestamp into scannable tabular columns.",
+    "keyCharacteristics": [
+      "Two-zone chromatic split: Deep maritime slate rail (--rail-bg) paired with a cool mist canvas (--canvas) and crisp white ledger sheets (--surface).",
+      "Flat, opaque hairline structure: Zero drop shadows and zero backdrop blur; depth comes strictly from tonal surface steps and 1px cool-mist borders.",
+      "Disciplined Bootpack Blue accent: Cerulean (--accent) and rail sky (--accent-rail) signal only the primary CTA, active filter/preset state, focus rings, and current route.",
+      "Tabular telemetry: Every numeric count, SHA, PR number, and timestamp renders in JetBrains Mono with tabular-nums."
+    ],
+    "rules": [
+      {
+        "name": "The One-Accent Ledger Rule",
+        "body": "Bootpack Cerulean (#005d8f) and its sky ramp (#2787b7, #38a3d6) are reserved strictly for primary actions, active filters/presets, active navigation indicators, and focus states. Never use blue as a decorative fill for non-interactive containers; keep status meaning strictly in emerald, violet, and crimson.",
+        "section": "colors"
+      },
+      {
+        "name": "The Dark-Rail / Cool-Canvas Contract",
+        "body": "Global navigation and connection controls live on the deep maritime slate rail (#101720); all operational workspace data lives on the cool mist canvas (#f3f6f9) and white sheets (#ffffff). Do not invert this pairing on sub-routes.",
+        "section": "colors"
+      },
+      {
+        "name": "The Tabular Telemetry Rule",
+        "body": "Every numeric count, date/time range, commit SHA, and PR number must use JetBrains Mono with tabular-nums so columns align vertically across stacked bands.",
+        "section": "typography"
+      },
+      {
+        "name": "The Zero-Shadow Sheet Rule",
+        "body": "Never add box-shadow or backdrop-filter blur to cards, buttons, inputs, sticky bars, or bands. When an element needs more separation from the canvas, step its border from --border (#dce4ec) to --border-strong (#c3d0dc) or shift its fill between --surface-subtle and --surface.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do separate workspace surfaces with --canvas (#f3f6f9), --surface (#ffffff), and 1px --border (#dce4ec) hairlines instead of drop shadows.",
+      "Do keep sticky filter and activity toolbars solid and opaque (--surface-subtle, #f8fafc) without backdrop blur.",
+      "Do use JetBrains Mono with tabular-nums for every repository count, PR number, commit SHA, and timestamp.",
+      "Do keep pull requests, commits, and issues inside hairline-divided sections of their parent repository band rather than nesting cards inside cards.",
+      "Do reserve --accent (#005d8f) and --accent-rail (#38a3d6) strictly for primary actions, active filters/presets, active route markers, and focus outlines.",
+      "Do auto-load repositories and initial dashboard activity on sign-in, keeping connection/token management tucked inside the rail footer once authenticated."
+    ],
+    "donts": [
+      "Don't add drop shadows (box-shadow) or backdrop-filter blur to bands, cards, sticky bars, inputs, or buttons.",
+      "Don't nest bordered cards inside repository or activity bands; use 1px hairline dividers (divide-y) and --surface-subtle tinting.",
+      "Don't use Bootpack Blue for generic decorative fills or status badges (use emerald for open, violet for merged, crimson for closed/error).",
+      "Don't remove the Bootpack Digital footer attribution (h-14 sm:h-16 logo) or EasyCustomerFeedback embed widget."
+    ]
+  }
+}
