@@ -1,8 +1,20 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { decrypt } from "../lib/decrypt";
 import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
+import {
+  LuArrowRight,
+  LuCircleAlert,
+  LuFolderGit2,
+  LuLayoutDashboard,
+  LuPlus,
+  LuTrash2,
+} from "react-icons/lu";
+import { DashboardForm } from "../components/DashboardForm";
+import { TokenSetter } from "../components/TokenSetter";
+import { formatRelativeTime } from "../lib/format";
+import { notifyDashboardsChanged, useAuthToken } from "../lib/useAuthToken";
 
 type DashboardRepo = {
   id: string;
@@ -19,12 +31,32 @@ type Dashboard = {
   repositories: DashboardRepo[];
 };
 
-type GithubRepository = {
-  id: number;
-  full_name: string;
-};
+function DashboardsContent() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const { token, checked, isSignedIn } = useAuthToken();
 
-export default function DashboardsPage() {
+  const [dashboards, setDashboards] = useState<Dashboard[]>([]);
+  const [isLoading, setIsLoading] = useState(false);
+  const [hasLoadedOnce, setHasLoadedOnce] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [manualCreating, setManualCreating] = useState(false);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+
+  const fetchAbortRef = useRef<AbortController | null>(null);
+  const deleteButtonRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+
+  const isCreating = manualCreating || searchParams.get("new") === "1";
+
+  const closeCreateForm = useCallback(() => {
+    setManualCreating(false);
+    if (searchParams.get("new") === "1") {
+      router.replace("/dashboards");
+    }
+  }, [router, searchParams]);
+
   useEffect(() => {
     const previousTitle = document.title;
     document.title = "Dashboards | GitHub Repositories Viewer";
@@ -33,355 +65,370 @@ export default function DashboardsPage() {
     };
   }, []);
 
-  const [token, setToken] = useState<string | null>(null);
-  const [tokenChecked, setTokenChecked] = useState(false);
-  const [dashboards, setDashboards] = useState<Dashboard[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  // Create form state
-  const [isCreating, setIsCreating] = useState(false);
-  const [newName, setNewName] = useState("");
-  const [userRepos, setUserRepos] = useState<GithubRepository[]>([]);
-  const [selectedRepos, setSelectedRepos] = useState<Set<string>>(new Set());
-  const [manualRepo, setManualRepo] = useState("");
-  const [repoSearch, setRepoSearch] = useState("");
-  const [isLoadingRepos, setIsLoadingRepos] = useState(false);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-
-  useEffect(() => {
-    const checkToken = () => {
-      const raw = localStorage.getItem("githubRepositoriesViewer-accessToken");
-      if (raw) {
-        const decrypted = decrypt(raw);
-        if (decrypted) setToken(decrypted);
-      }
-      setTokenChecked(true);
-    };
-    checkToken();
-    const interval = setInterval(checkToken, 1000);
-    return () => clearInterval(interval);
-  }, []);
-
-  async function fetchDashboards() {
+  const fetchDashboards = useCallback(async () => {
+    fetchAbortRef.current?.abort();
     if (!token) return;
+    const controller = new AbortController();
+    fetchAbortRef.current = controller;
     setIsLoading(true);
-    setError(null);
+    setLoadError(null);
     try {
       const res = await fetch("/api/dashboards", {
         headers: { Authorization: `token ${token}` },
+        signal: controller.signal,
       });
-      if (!res.ok) throw new Error("Failed to load dashboards");
+      if (!res.ok) throw new Error("Failed to load dashboards.");
       const data = await res.json();
-      setDashboards(data);
+      if (!controller.signal.aborted) {
+        setDashboards(Array.isArray(data) ? data : []);
+      }
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Unknown error");
+      if ((e as Error).name !== "AbortError") {
+        setLoadError(e instanceof Error ? e.message : "Unknown error");
+      }
     } finally {
-      setIsLoading(false);
+      if (!controller.signal.aborted) {
+        setIsLoading(false);
+        setHasLoadedOnce(true);
+      }
     }
-  }
+  }, [token]);
 
   useEffect(() => {
+    const id = window.setTimeout(() => {
+      if (!token) {
+        fetchAbortRef.current?.abort();
+        setDashboards([]);
+        setHasLoadedOnce(false);
+        setLoadError(null);
+        return;
+      }
+      void fetchDashboards();
+    }, 0);
+    return () => {
+      window.clearTimeout(id);
+      fetchAbortRef.current?.abort();
+    };
+  }, [token, fetchDashboards]);
+
+  const handleCreate = async (payload: {
+    name: string;
+    repositories: string[];
+  }) => {
     if (!token) return;
-    const timeout = setTimeout(() => void fetchDashboards(), 0);
-    return () => clearTimeout(timeout);
-  }, [token]); // eslint-disable-line react-hooks/exhaustive-deps
+    const res = await fetch("/api/dashboards", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `token ${token}`,
+      },
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) throw new Error("Failed to create dashboard.");
+    closeCreateForm();
+    notifyDashboardsChanged();
+    await fetchDashboards();
+  };
 
   const handleDelete = async (id: string) => {
     if (!token) return;
-    if (!confirm("Delete this dashboard?")) return;
+    setDeletingId(id);
+    setActionError(null);
     try {
       const res = await fetch(`/api/dashboards/${id}`, {
         method: "DELETE",
         headers: { Authorization: `token ${token}` },
       });
-      if (!res.ok) throw new Error("Failed to delete dashboard");
+      if (!res.ok) throw new Error("Failed to delete dashboard.");
       setDashboards((prev) => prev.filter((d) => d.id !== id));
-    } catch {
-      alert("Failed to delete dashboard");
-    }
-  };
-
-  const openCreateForm = async () => {
-    setIsCreating(true);
-    setNewName("");
-    setSelectedRepos(new Set());
-    setManualRepo("");
-    setRepoSearch("");
-
-    if (!token) return;
-    setIsLoadingRepos(true);
-    try {
-      const res = await fetch(
-        "https://api.github.com/user/repos?sort=updated&per_page=100",
-        { headers: { Authorization: `token ${token}` } },
+      setConfirmDeleteId(null);
+      notifyDashboardsChanged();
+    } catch (e) {
+      setActionError(
+        e instanceof Error ? e.message : "Failed to delete dashboard.",
       );
-      if (res.ok) {
-        const data: GithubRepository[] = await res.json();
-        setUserRepos(Array.isArray(data) ? data : []);
-      }
-    } catch {
-      // fall back to manual entry
     } finally {
-      setIsLoadingRepos(false);
+      setDeletingId(null);
     }
   };
 
-  const toggleRepo = (fullName: string) => {
-    setSelectedRepos((prev) => {
-      const next = new Set(prev);
-      if (next.has(fullName)) {
-        next.delete(fullName);
-      } else {
-        next.add(fullName);
-      }
-      return next;
+  const cancelDelete = (id: string) => {
+    setConfirmDeleteId(null);
+    window.requestAnimationFrame(() => {
+      deleteButtonRefs.current[id]?.focus();
     });
   };
 
-  const addManualRepo = () => {
-    const trimmed = manualRepo.trim();
-    if (!trimmed) return;
-    setSelectedRepos((prev) => new Set(prev).add(trimmed));
-    setManualRepo("");
-  };
-
-  const handleCreate = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!token || !newName.trim()) return;
-    setIsSubmitting(true);
-    try {
-      const res = await fetch("/api/dashboards", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `token ${token}`,
-        },
-        body: JSON.stringify({
-          name: newName.trim(),
-          repositories: Array.from(selectedRepos),
-        }),
-      });
-      if (!res.ok) throw new Error("Failed to create dashboard");
-      setIsCreating(false);
-      await fetchDashboards();
-    } catch (e) {
-      alert(e instanceof Error ? e.message : "Failed to create");
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
-  const filteredRepos = userRepos.filter((r) =>
-    r.full_name.toLowerCase().includes(repoSearch.toLowerCase()),
-  );
-
-  if (!tokenChecked) {
+  if (!checked) {
     return (
-      <main className="py-12 px-4 mx-auto max-w-7xl sm:px-8">
-        <h1 className="text-2xl font-bold sm:text-4xl">Dashboards</h1>
-        <p className="mt-8 text-gray-500">Loading...</p>
+      <main className="mx-auto max-w-6xl px-5 py-10 sm:px-8">
+        <div className="h-8 w-44 animate-pulse rounded bg-border/60" />
+        <div className="mt-6 space-y-3">
+          <div className="h-24 animate-pulse rounded-xl border border-border bg-surface" />
+          <div className="h-24 animate-pulse rounded-xl border border-border bg-surface" />
+        </div>
       </main>
     );
   }
 
-  if (!token) {
+  if (!isSignedIn || !token) {
     return (
-      <main className="py-12 px-4 mx-auto max-w-7xl sm:px-8">
-        <h1 className="text-2xl font-bold sm:text-4xl">Dashboards</h1>
-        <p className="mt-8 text-orange-600">Sign in to manage dashboards.</p>
+      <main>
+        <header className="border-b border-border bg-surface">
+          <div className="mx-auto max-w-6xl px-5 py-6 sm:px-8">
+            <h1 className="text-2xl font-bold tracking-tight text-ink sm:text-[28px]">
+              Dashboards
+            </h1>
+            <p className="mt-1 text-sm text-ink-secondary">
+              Group client or team repositories into focused activity views with
+              AI summaries.
+            </p>
+          </div>
+        </header>
+        <TokenSetter
+          heading="Connect GitHub to manage dashboards"
+          description="Sign in with GitHub OAuth or a personal access token to create, edit, and view multi-repository activity dashboards."
+        />
       </main>
     );
   }
 
   return (
-    <main className="py-12 px-4 mx-auto max-w-7xl sm:px-8">
-      <div className="flex justify-between items-center">
-        <h1 className="text-2xl font-bold sm:text-4xl">Dashboards</h1>
-        {!isCreating && (
-          <button
-            className="py-2 px-4 text-white rounded-md bg-slate-900 hover:bg-slate-800"
-            onClick={openCreateForm}
-          >
-            New Dashboard
-          </button>
+    <main>
+      <header className="border-b border-border bg-surface">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-5 py-6 sm:px-8">
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight text-ink sm:text-[28px]">
+              Dashboards
+            </h1>
+            <p className="mt-1 text-sm text-ink-secondary">
+              Track commits, pull requests, issues, and AI summaries across
+              grouped repositories.
+            </p>
+          </div>
+
+          {!isCreating && (
+            <button
+              type="button"
+              onClick={() => setManualCreating(true)}
+              className="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white transition-colors duration-150 hover:bg-accent-hover cursor-pointer"
+            >
+              <LuPlus className="h-4 w-4" aria-hidden="true" />
+              New Dashboard
+            </button>
+          )}
+        </div>
+      </header>
+
+      <div className="mx-auto max-w-6xl px-5 py-6 sm:px-8">
+        {isCreating && (
+          <div className="mb-6">
+            <DashboardForm
+              title="Create Dashboard"
+              submitLabel="Create Dashboard"
+              submittingLabel="Creating..."
+              token={token}
+              onCancel={closeCreateForm}
+              onSubmit={handleCreate}
+            />
+          </div>
         )}
-      </div>
 
-      {isCreating && (
-        <form
-          className="mt-8 p-4 border rounded-md"
-          onSubmit={handleCreate}
-        >
-          <h2 className="text-lg font-semibold mb-4">Create Dashboard</h2>
-          <div className="grid gap-4">
-            <div>
-              <label className="text-sm font-bold block mb-1" htmlFor="dashName">
-                Name
-              </label>
-              <input
-                id="dashName"
-                className="py-2 px-3 w-full leading-tight text-gray-700 rounded-sm border appearance-none focus:outline-hidden focus:shadow-outline"
-                value={newName}
-                onChange={(e) => setNewName(e.target.value)}
-                placeholder="My Dashboard"
-                required
-              />
+        {loadError && (
+          <div
+            role="alert"
+            className="mb-6 flex items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
+          >
+            <div className="flex items-center gap-2.5">
+              <LuCircleAlert className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>{loadError}</span>
             </div>
+            <button
+              type="button"
+              onClick={() => void fetchDashboards()}
+              className="rounded-md border border-red-300 bg-white px-3 py-1 text-xs font-semibold text-red-800 hover:bg-red-100 cursor-pointer"
+            >
+              Retry
+            </button>
+          </div>
+        )}
 
-            <div>
-              <p className="text-sm font-bold mb-1">Repositories</p>
-              {selectedRepos.size > 0 && (
-                <div className="flex flex-wrap gap-2 mb-2">
-                  {Array.from(selectedRepos).map((r) => (
-                    <span
-                      key={r}
-                      className="flex items-center gap-1 py-1 px-2 text-sm bg-slate-100 rounded"
-                    >
-                      {r}
-                      <button
-                        type="button"
-                        className="text-gray-500 hover:text-red-600"
-                        onClick={() => toggleRepo(r)}
-                      >
-                        ×
-                      </button>
-                    </span>
-                  ))}
-                </div>
-              )}
-
-              {isLoadingRepos ? (
-                <p className="text-sm text-gray-500">Loading your repos...</p>
-              ) : userRepos.length > 0 ? (
-                <div>
-                  <input
-                    className="py-2 px-3 w-full leading-tight text-gray-700 rounded-sm border appearance-none focus:outline-hidden focus:shadow-outline mb-2"
-                    placeholder="Search repos..."
-                    value={repoSearch}
-                    onChange={(e) => setRepoSearch(e.target.value)}
-                  />
-                  <div className="max-h-48 overflow-y-auto border rounded p-2 grid gap-1">
-                    {filteredRepos.map((repo) => (
-                      <label
-                        key={repo.id}
-                        className="flex items-center gap-2 text-sm cursor-pointer hover:bg-gray-50 px-1 py-0.5 rounded"
-                      >
-                        <input
-                          type="checkbox"
-                          checked={selectedRepos.has(repo.full_name)}
-                          onChange={() => toggleRepo(repo.full_name)}
-                        />
-                        {repo.full_name}
-                      </label>
-                    ))}
-                  </div>
-                </div>
-              ) : null}
-
-              <div className="flex gap-2 mt-2">
-                <input
-                  className="py-2 px-3 flex-1 leading-tight text-gray-700 rounded-sm border appearance-none focus:outline-hidden focus:shadow-outline"
-                  placeholder="Add manually: owner/repo"
-                  value={manualRepo}
-                  onChange={(e) => setManualRepo(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") {
-                      e.preventDefault();
-                      addManualRepo();
-                    }
-                  }}
-                />
-                <button
-                  type="button"
-                  className="py-2 px-4 text-sm rounded-md border hover:bg-gray-50"
-                  onClick={addManualRepo}
-                >
-                  Add
-                </button>
-              </div>
+        {actionError && (
+          <div
+            role="alert"
+            className="mb-6 flex items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
+          >
+            <div className="flex items-center gap-2.5">
+              <LuCircleAlert className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>{actionError}</span>
             </div>
+            <button
+              type="button"
+              onClick={() => setActionError(null)}
+              className="rounded-md border border-red-300 bg-white px-3 py-1 text-xs font-semibold text-red-800 hover:bg-red-100 cursor-pointer"
+            >
+              Dismiss
+            </button>
+          </div>
+        )}
 
-            <div className="flex gap-2 justify-end">
+        {(!hasLoadedOnce || isLoading) && dashboards.length === 0 && (
+          <div className="space-y-3">
+            <div className="h-24 animate-pulse rounded-xl border border-border bg-surface" />
+            <div className="h-24 animate-pulse rounded-xl border border-border bg-surface" />
+            <div className="h-24 animate-pulse rounded-xl border border-border bg-surface" />
+          </div>
+        )}
+
+        {hasLoadedOnce &&
+          !isLoading &&
+          !loadError &&
+          dashboards.length === 0 &&
+          !isCreating && (
+            <div className="rounded-xl border border-border bg-surface px-6 py-14 text-center">
+              <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-lg bg-canvas text-ink-secondary">
+                <LuLayoutDashboard className="h-5 w-5" aria-hidden="true" />
+              </span>
+              <h2 className="mt-4 text-base font-bold text-ink">
+                No dashboards yet
+              </h2>
+              <p className="mx-auto mt-1 max-w-md text-sm text-ink-secondary">
+                Create a dashboard to bundle client or team repositories and
+                review commits, pull requests, issues, and AI summaries in one
+                place.
+              </p>
               <button
                 type="button"
-                className="py-2 px-4 text-sm rounded-md border hover:bg-gray-50"
-                onClick={() => setIsCreating(false)}
+                onClick={() => setManualCreating(true)}
+                className="mt-5 inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-accent-hover cursor-pointer"
               >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                disabled={isSubmitting}
-                className="py-2 px-4 text-sm text-white rounded-md bg-slate-900 hover:bg-slate-800 disabled:opacity-50"
-              >
-                {isSubmitting ? "Creating..." : "Create"}
+                <LuPlus className="h-4 w-4" aria-hidden="true" />
+                Create your first dashboard
               </button>
             </div>
+          )}
+
+        {dashboards.length > 0 && (
+          <div className="overflow-hidden rounded-xl border border-border bg-surface">
+            <ul className="divide-y divide-border">
+              {dashboards.map((d) => {
+                const isConfirming = confirmDeleteId === d.id;
+                const isDeleting = deletingId === d.id;
+                return (
+                  <li
+                    key={d.id}
+                    className="group relative flex flex-col justify-between gap-4 px-5 py-4 transition-colors duration-150 hover:bg-surface-hover sm:flex-row sm:items-center"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2.5">
+                        <Link
+                          href={`/dashboards/${d.id}`}
+                          className="text-base font-bold tracking-tight text-ink after:absolute after:inset-0 group-hover:text-accent"
+                        >
+                          {d.name}
+                        </Link>
+                        <span className="inline-flex items-center gap-1 rounded-full border border-border bg-surface-subtle px-2 py-0.5 font-mono text-[11px] tabular-nums text-ink-secondary">
+                          <LuFolderGit2
+                            className="h-3 w-3 text-ink-muted"
+                            aria-hidden="true"
+                          />
+                          {d.repositories.length} repo
+                          {d.repositories.length === 1 ? "" : "s"}
+                        </span>
+                        {d.updatedAt && (
+                          <span className="font-mono text-[11px] tabular-nums text-ink-muted">
+                            updated {formatRelativeTime(d.updatedAt)}
+                          </span>
+                        )}
+                      </div>
+
+                      {d.repositories.length > 0 && (
+                        <div className="mt-2 flex flex-wrap gap-1.5">
+                          {d.repositories.slice(0, 5).map((repo) => (
+                            <span
+                              key={repo.id}
+                              className="rounded bg-canvas px-2 py-0.5 font-mono text-[11px] text-ink-secondary"
+                            >
+                              {repo.repoFullName}
+                            </span>
+                          ))}
+                          {d.repositories.length > 5 && (
+                            <span className="rounded bg-canvas px-2 py-0.5 font-mono text-[11px] text-ink-muted">
+                              +{d.repositories.length - 5} more
+                            </span>
+                          )}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="relative z-10 flex shrink-0 items-center gap-2">
+                      {isConfirming ? (
+                        <div className="flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-2.5 py-1.5">
+                          <span className="text-xs font-medium text-red-800">
+                            Delete?
+                          </span>
+                          <button
+                            type="button"
+                            autoFocus
+                            disabled={isDeleting}
+                            onClick={() => void handleDelete(d.id)}
+                            className="rounded bg-red-700 px-2.5 py-1 text-xs font-semibold text-white hover:bg-red-800 disabled:opacity-50 cursor-pointer"
+                          >
+                            {isDeleting ? "Deleting..." : "Confirm"}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => cancelDelete(d.id)}
+                            className="rounded border border-border-strong bg-white px-2 py-1 text-xs font-medium text-ink-secondary hover:text-ink cursor-pointer"
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      ) : (
+                        <>
+                          <span
+                            aria-hidden="true"
+                            className="pointer-events-none inline-flex items-center gap-1.5 rounded-lg border border-border-strong bg-surface px-3 py-1.5 text-xs font-semibold text-ink transition-colors group-hover:border-accent group-hover:text-accent"
+                          >
+                            Open
+                            <LuArrowRight className="h-3.5 w-3.5" />
+                          </span>
+                          <button
+                            ref={(el) => {
+                              deleteButtonRefs.current[d.id] = el;
+                            }}
+                            type="button"
+                            onClick={() => setConfirmDeleteId(d.id)}
+                            className="rounded-lg border border-transparent p-1.5 text-ink-muted transition-colors hover:border-red-200 hover:bg-red-50 hover:text-red-700 cursor-pointer"
+                            aria-label={`Delete ${d.name}`}
+                            title="Delete dashboard"
+                          >
+                            <LuTrash2 className="h-4 w-4" aria-hidden="true" />
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
           </div>
-        </form>
-      )}
-
-      {isLoading && (
-        <div className="mt-8 text-gray-500">Loading dashboards...</div>
-      )}
-
-      {error && <p className="mt-8 text-red-700">{error}</p>}
-
-      {!isLoading && dashboards.length === 0 && !isCreating && (
-        <p className="mt-8 text-gray-500">
-          No dashboards yet. Create one to get started.
-        </p>
-      )}
-
-      {dashboards.length > 0 && (
-        <div className="grid gap-4 mt-8">
-          {dashboards.map((d) => (
-            <div
-              key={d.id}
-              className="relative flex items-center justify-between py-4 px-4 border rounded-md cursor-pointer hover:bg-gray-50"
-            >
-              <Link
-                href={`/dashboards/${d.id}`}
-                aria-label={`View ${d.name} dashboard`}
-                className="absolute inset-0 rounded-md focus:ring-2 focus:ring-slate-900 focus:outline-hidden"
-                onKeyDown={(event) => {
-                  if (event.key === " ") event.preventDefault();
-                }}
-                onKeyUp={(event) => {
-                  if (event.key === " ") event.currentTarget.click();
-                }}
-              />
-              <div className="relative pointer-events-none">
-                <Link
-                  href={`/dashboards/${d.id}`}
-                  className="relative pointer-events-auto font-semibold hover:underline"
-                >
-                  {d.name}
-                </Link>
-                <p className="text-sm text-gray-500">
-                  {d.repositories.length} repo
-                  {d.repositories.length !== 1 ? "s" : ""}
-                </p>
-              </div>
-              <div className="relative flex gap-2 pointer-events-none">
-                <Link
-                  href={`/dashboards/${d.id}`}
-                  className="pointer-events-auto py-1 px-3 text-sm rounded-md border hover:bg-gray-100"
-                >
-                  View
-                </Link>
-                <button
-                  className="pointer-events-auto py-1 px-3 text-sm text-red-700 rounded-md border border-red-700 hover:bg-red-50"
-                  onClick={() => void handleDelete(d.id)}
-                >
-                  Delete
-                </button>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
+        )}
+      </div>
     </main>
+  );
+}
+
+export default function DashboardsPage() {
+  return (
+    <Suspense
+      fallback={
+        <main className="mx-auto max-w-6xl px-5 py-10 sm:px-8">
+          <div className="h-8 w-44 animate-pulse rounded bg-border/60" />
+        </main>
+      }
+    >
+      <DashboardsContent />
+    </Suspense>
   );
 }

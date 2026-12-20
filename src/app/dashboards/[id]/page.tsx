@@ -1,12 +1,32 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { useParams } from "next/navigation";
-import { decrypt } from "../../lib/decrypt";
 import Link from "next/link";
+import { useParams } from "next/navigation";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  LuCircleAlert,
+  LuArrowLeft,
+  LuCheck,
+  LuChevronDown,
+  LuChevronUp,
+  LuCircleDot,
+  LuCopy,
+  LuExternalLink,
+  LuGitCommitHorizontal,
+  LuGitPullRequest,
+  LuPencil,
+  LuRefreshCw,
+  LuSparkles,
+  LuUsers,
+  LuX,
+} from "react-icons/lu";
 import { Streamdown } from "streamdown";
 import type { GithubCommit } from "@/types/GithubCommit";
 import type { GithubIssue } from "@/types/GithubIssue";
+import { DashboardForm } from "../../components/DashboardForm";
+import { TokenSetter } from "../../components/TokenSetter";
+import { formatDateTime, formatRelativeTime } from "../../lib/format";
+import { notifyDashboardsChanged, useAuthToken } from "../../lib/useAuthToken";
 
 type PullRequest = {
   id: number;
@@ -39,20 +59,14 @@ type Dashboard = {
   repositories: { id: string; repoFullName: string }[];
 };
 
-type GithubRepository = {
-  id: number;
-  full_name: string;
-};
+type PresetKey = "24h" | "7d" | "14d" | "30d" | "custom";
 
-function formatDateTime(iso: string) {
-  return new Date(iso).toLocaleString(undefined, {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-  });
-}
+const PRESETS: { key: Exclude<PresetKey, "custom">; label: string; days: number }[] = [
+  { key: "24h", label: "24h", days: 1 },
+  { key: "7d", label: "7d", days: 7 },
+  { key: "14d", label: "14d", days: 14 },
+  { key: "30d", label: "30d", days: 30 },
+];
 
 function roundUpToQuarterHour(date: Date) {
   const rounded = new Date(date);
@@ -71,182 +85,352 @@ function formatDateTimeLocalValue(date: Date) {
     .slice(0, 16);
 }
 
+function makeRangeForDays(days: number) {
+  const end = roundUpToQuarterHour(new Date());
+  const start = new Date(end.getTime() - days * 24 * 60 * 60 * 1000);
+  return {
+    since: formatDateTimeLocalValue(start),
+    until: formatDateTimeLocalValue(end),
+  };
+}
+
 function getRepoUrl(repoFullName: string) {
   return `https://github.com/${repoFullName}`;
 }
 
-function StateBadge({ state, mergedAt }: { state: string; mergedAt?: string | null }) {
+function StateBadge({
+  state,
+  mergedAt,
+}: {
+  state: string;
+  mergedAt?: string | null;
+}) {
   const isMerged = mergedAt != null;
   const label = isMerged ? "merged" : state;
-  const colors: Record<string, string> = {
-    open: "bg-green-100 text-green-800",
-    closed: "bg-red-100 text-red-800",
-    merged: "bg-purple-100 text-purple-800",
+  const styles: Record<string, string> = {
+    open: "border-emerald-200 bg-emerald-50 text-emerald-800",
+    closed: "border-red-200 bg-red-50 text-red-800",
+    merged: "border-violet-200 bg-violet-50 text-violet-800",
   };
   return (
     <span
-      className={`inline-block py-0.5 px-2 text-xs rounded-full font-medium ${colors[label] ?? "bg-gray-100 text-gray-800"}`}
+      className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-semibold capitalize leading-none ${
+        styles[label] ?? "border-border bg-canvas text-ink-secondary"
+      }`}
     >
       {label}
     </span>
   );
 }
 
-function RepoSection({ repo }: { repo: RepoActivity }) {
-  const [open, setOpen] = useState(true);
+function RepoActivityBand({ repo }: { repo: RepoActivity }) {
   const total =
     repo.commits.length + repo.pulls.length + repo.issues.length;
+  const [open, setOpen] = useState(total > 0);
+  const [activeTab, setActiveTab] = useState<"all" | "commits" | "pulls" | "issues">("all");
+
+  const showCommits = activeTab === "all" || activeTab === "commits";
+  const showPulls = activeTab === "all" || activeTab === "pulls";
+  const showIssues = activeTab === "all" || activeTab === "issues";
 
   return (
-    <div className="border rounded-md">
-      <div className="flex justify-between items-center px-4 py-3">
-        <a
-          href={getRepoUrl(repo.repoFullName)}
-          target="_blank"
-          rel="noreferrer"
-          className="font-semibold hover:underline"
-        >
-          {repo.repoFullName}
-        </a>
-        <button
-          className="text-sm text-gray-500 hover:text-gray-700"
-          onClick={() => setOpen((o) => !o)}
-          aria-expanded={open}
-          aria-label={`Toggle ${repo.repoFullName} activity`}
-        >
-          {total} item{total !== 1 ? "s" : ""} {open ? "▲" : "▼"}
-        </button>
+    <article className="overflow-hidden rounded-xl border border-border bg-surface">
+      <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5">
+        <div className="flex min-w-0 items-center gap-2">
+          <a
+            href={getRepoUrl(repo.repoFullName)}
+            target="_blank"
+            rel="noreferrer"
+            className="group inline-flex min-w-0 items-center gap-1.5 text-sm font-bold tracking-tight text-ink hover:text-accent sm:text-base"
+          >
+            <span className="truncate">{repo.repoFullName}</span>
+            <LuExternalLink
+              className="h-3.5 w-3.5 shrink-0 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
+              aria-hidden="true"
+            />
+            <span className="sr-only"> (opens in new tab)</span>
+          </a>
+        </div>
+
+        <div className="flex items-center gap-3">
+          <div className="hidden items-center gap-3 font-mono text-xs tabular-nums text-ink-muted sm:flex">
+            <span>{repo.commits.length} commits</span>
+            <span>{repo.pulls.length} PRs</span>
+            <span>{repo.issues.length} issues</span>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setOpen((o) => !o)}
+            aria-expanded={open}
+            aria-label={`Toggle ${repo.repoFullName} activity`}
+            className="inline-flex items-center gap-1 rounded-md border border-border bg-surface-subtle px-2.5 py-1 font-mono text-xs tabular-nums text-ink-secondary transition-colors hover:bg-canvas hover:text-ink cursor-pointer"
+          >
+            {total} item{total === 1 ? "" : "s"}
+            {open ? (
+              <LuChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
+            ) : (
+              <LuChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+            )}
+          </button>
+        </div>
       </div>
 
       {open && (
-        <div className="px-4 pb-4 grid gap-6">
-          {/* Commits */}
-          <div>
-            <h4 className="text-sm font-bold text-gray-700 mb-2">
-              Commits ({repo.commits.length})
-            </h4>
-            {repo.commits.length === 0 ? (
-              <p className="text-sm text-gray-500">No commits in this period.</p>
-            ) : (
-              <ul className="grid gap-2">
-                {repo.commits.map((c) => (
-                  <li key={c.sha} className="flex items-start gap-3 text-sm">
-                    {c.author?.avatar_url && (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        src={c.author.avatar_url}
-                        alt={c.author.login}
-                        className="w-6 h-6 rounded-full mt-0.5 shrink-0"
+        <div className="border-t border-border">
+          {total === 0 ? (
+            <p className="px-5 py-4 text-xs text-ink-muted">
+              No commits, pull requests, or issues in this time window.
+            </p>
+          ) : (
+            <>
+              {/* Section filter tabs inside band */}
+              <div className="flex flex-wrap items-center gap-1 border-b border-border bg-surface-subtle px-5 py-2">
+                {(
+                  [
+                    { id: "all", label: `All (${total})` },
+                    { id: "commits", label: `Commits (${repo.commits.length})` },
+                    { id: "pulls", label: `PRs (${repo.pulls.length})` },
+                    { id: "issues", label: `Issues (${repo.issues.length})` },
+                  ] as const
+                ).map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    aria-pressed={activeTab === tab.id}
+                    onClick={() => setActiveTab(tab.id)}
+                    className={`rounded-md px-2.5 py-1 text-xs font-semibold transition-colors cursor-pointer ${
+                      activeTab === tab.id
+                        ? "bg-surface text-ink border border-border"
+                        : "text-ink-muted hover:text-ink"
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+
+              <div className="divide-y divide-border">
+                {/* Commits */}
+                {showCommits && repo.commits.length > 0 && (
+                  <div className="px-5 py-4">
+                    <h4 className="mb-2.5 flex items-center gap-1.5 text-xs font-bold tracking-wide text-ink-secondary uppercase">
+                      <LuGitCommitHorizontal
+                        className="h-3.5 w-3.5 text-ink-muted"
+                        aria-hidden="true"
                       />
-                    )}
-                    <div className="min-w-0">
-                      <a
-                        href={c.html_url}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="font-medium hover:underline line-clamp-2"
-                      >
-                        {c.commit.message.split("\n")[0]}
-                      </a>
-                      <p className="text-gray-500 text-xs mt-0.5">
-                        {c.author?.login ?? c.commit.author.name} ·{" "}
-                        {formatDateTime(c.commit.author.date)}
-                      </p>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
+                      Commits ({repo.commits.length})
+                    </h4>
+                    <ul className="divide-y divide-border/70">
+                      {repo.commits.map((c) => (
+                        <li
+                          key={c.sha}
+                          className="flex items-start justify-between gap-4 py-2 first:pt-0 last:pb-0"
+                        >
+                          <div className="flex min-w-0 items-start gap-2.5">
+                            {c.author?.avatar_url ? (
+                              // eslint-disable-next-line @next/next/no-img-element
+                              <img
+                                src={c.author.avatar_url}
+                                alt=""
+                                className="mt-0.5 h-5 w-5 shrink-0 rounded-full"
+                              />
+                            ) : (
+                              <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-canvas font-mono text-[10px] font-semibold text-ink-muted">
+                                {(c.commit.author.name?.[0] ?? "?").toUpperCase()}
+                              </span>
+                            )}
+                            <div className="min-w-0">
+                              <a
+                                href={c.html_url}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="line-clamp-1 text-sm font-medium text-ink hover:text-accent hover:underline"
+                              >
+                                {c.commit.message.split("\n")[0]}
+                              </a>
+                              <p className="mt-0.5 text-xs text-ink-muted">
+                                {c.author?.login ?? c.commit.author.name}
+                              </p>
+                            </div>
+                          </div>
 
-          {/* Pull Requests */}
-          <div>
-            <h4 className="text-sm font-bold text-gray-700 mb-2">
-              Pull Requests ({repo.pulls.length})
-            </h4>
-            {repo.pulls.length === 0 ? (
-              <p className="text-sm text-gray-500">No pull requests in this period.</p>
-            ) : (
-              <ul className="grid gap-2">
-                {repo.pulls.map((pr) => (
-                  <li key={pr.id} className="flex items-start gap-3 text-sm">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={pr.user.avatar_url}
-                      alt={pr.user.login}
-                      className="w-6 h-6 rounded-full mt-0.5 shrink-0"
-                    />
-                    <div className="min-w-0">
-                      <a
-                        href={pr.html_url}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="font-medium hover:underline"
-                      >
-                        {pr.title}
-                      </a>
-                      <div className="flex items-center gap-2 mt-0.5">
-                        <StateBadge state={pr.state} mergedAt={pr.merged_at} />
-                        <span className="text-xs text-gray-500">
-                          {pr.user.login} · {formatDateTime(pr.updated_at)}
-                        </span>
-                      </div>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
+                          <div className="flex shrink-0 items-center gap-2.5 font-mono text-xs tabular-nums text-ink-muted">
+                            <a
+                              href={c.html_url}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="rounded bg-canvas px-1.5 py-0.5 text-[11px] text-ink-secondary hover:text-accent"
+                            >
+                              {c.sha.slice(0, 7)}
+                            </a>
+                            <span
+                              className="hidden sm:inline"
+                              title={formatDateTime(c.commit.author.date)}
+                            >
+                              {formatRelativeTime(c.commit.author.date)}
+                            </span>
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
 
-          {/* Issues */}
-          <div>
-            <h4 className="text-sm font-bold text-gray-700 mb-2">
-              Issues ({repo.issues.length})
-            </h4>
-            {repo.issues.length === 0 ? (
-              <p className="text-sm text-gray-500">No issues in this period.</p>
-            ) : (
-              <ul className="grid gap-2">
-                {repo.issues.map((issue) => (
-                  <li key={issue.id} className="flex items-start gap-3 text-sm">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={issue.user.avatar_url}
-                      alt={issue.user.login}
-                      className="w-6 h-6 rounded-full mt-0.5 shrink-0"
-                    />
-                    <div className="min-w-0">
-                      <a
-                        href={issue.html_url}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="font-medium hover:underline"
-                      >
-                        {issue.title}
-                      </a>
-                      <div className="flex items-center gap-2 mt-0.5">
-                        <StateBadge state={issue.state} />
-                        <span className="text-xs text-gray-500">
-                          {issue.user.login} · {formatDateTime(issue.updated_at)}
-                        </span>
-                      </div>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
+                {/* Pull Requests */}
+                {showPulls && repo.pulls.length > 0 && (
+                  <div className="px-5 py-4">
+                    <h4 className="mb-2.5 flex items-center gap-1.5 text-xs font-bold tracking-wide text-ink-secondary uppercase">
+                      <LuGitPullRequest
+                        className="h-3.5 w-3.5 text-ink-muted"
+                        aria-hidden="true"
+                      />
+                      Pull Requests ({repo.pulls.length})
+                    </h4>
+                    <ul className="divide-y divide-border/70">
+                      {repo.pulls.map((pr) => (
+                        <li
+                          key={pr.id}
+                          className="flex items-start justify-between gap-4 py-2 first:pt-0 last:pb-0"
+                        >
+                          <div className="flex min-w-0 items-start gap-2.5">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img
+                              src={pr.user.avatar_url}
+                              alt=""
+                              className="mt-0.5 h-5 w-5 shrink-0 rounded-full"
+                            />
+                            <div className="min-w-0">
+                              <a
+                                href={pr.html_url}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="text-sm font-medium text-ink hover:text-accent hover:underline"
+                              >
+                                {pr.title}
+                              </a>
+                              <div className="mt-1 flex flex-wrap items-center gap-2">
+                                <StateBadge
+                                  state={pr.state}
+                                  mergedAt={pr.merged_at}
+                                />
+                                <span className="font-mono text-[11px] tabular-nums text-ink-muted">
+                                  #{pr.number} &middot; {pr.user.login}
+                                </span>
+                              </div>
+                            </div>
+                          </div>
+
+                          <span
+                            className="shrink-0 font-mono text-xs tabular-nums text-ink-muted"
+                            title={formatDateTime(pr.updated_at)}
+                          >
+                            {formatRelativeTime(pr.updated_at)}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                {/* Issues */}
+                {showIssues && repo.issues.length > 0 && (
+                  <div className="px-5 py-4">
+                    <h4 className="mb-2.5 flex items-center gap-1.5 text-xs font-bold tracking-wide text-ink-secondary uppercase">
+                      <LuCircleDot
+                        className="h-3.5 w-3.5 text-ink-muted"
+                        aria-hidden="true"
+                      />
+                      Issues ({repo.issues.length})
+                    </h4>
+                    <ul className="divide-y divide-border/70">
+                      {repo.issues.map((issue) => (
+                        <li
+                          key={issue.id}
+                          className="flex items-start justify-between gap-4 py-2 first:pt-0 last:pb-0"
+                        >
+                          <div className="flex min-w-0 items-start gap-2.5">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img
+                              src={issue.user.avatar_url}
+                              alt=""
+                              className="mt-0.5 h-5 w-5 shrink-0 rounded-full"
+                            />
+                            <div className="min-w-0">
+                              <a
+                                href={issue.html_url}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="text-sm font-medium text-ink hover:text-accent hover:underline"
+                              >
+                                {issue.title}
+                              </a>
+                              <div className="mt-1 flex flex-wrap items-center gap-2">
+                                <StateBadge state={issue.state} />
+                                <span className="font-mono text-[11px] tabular-nums text-ink-muted">
+                                  {issue.user.login}
+                                </span>
+                              </div>
+                            </div>
+                          </div>
+
+                          <span
+                            className="shrink-0 font-mono text-xs tabular-nums text-ink-muted"
+                            title={formatDateTime(issue.updated_at)}
+                          >
+                            {formatRelativeTime(issue.updated_at)}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </div>
+            </>
+          )}
         </div>
       )}
-    </div>
+    </article>
   );
 }
 
 export default function DashboardDetailPage() {
   const { id } = useParams<{ id: string }>();
-  const [token, setToken] = useState<string | null>(null);
-  const [tokenChecked, setTokenChecked] = useState(false);
+  const { token, checked, isSignedIn } = useAuthToken();
+
   const [dashboard, setDashboard] = useState<Dashboard | null>(null);
+  const [dashboardError, setDashboardError] = useState<string | null>(null);
+
+  const initialRange = useMemo(() => makeRangeForDays(7), []);
+  const [activePreset, setActivePreset] = useState<PresetKey>("7d");
+  const [since, setSince] = useState(initialRange.since);
+  const [until, setUntil] = useState(initialRange.until);
+
+  const [activity, setActivity] = useState<ActivityData | null>(null);
+  const [selectedContributor, setSelectedContributor] = useState("");
+  const [isLoadingActivity, setIsLoadingActivity] = useState(false);
+  const [activityError, setActivityError] = useState<string | null>(null);
+
+  const [summary, setSummary] = useState<string | null>(null);
+  const [isGeneratingSummary, setIsGeneratingSummary] = useState(false);
+  const [summaryError, setSummaryError] = useState<string | null>(null);
+  const [copiedSummary, setCopiedSummary] = useState(false);
+
+  const [isEditing, setIsEditing] = useState(false);
+  const autoLoadedForDashboardRef = useRef<string | null>(null);
+  const activityAbortRef = useRef<AbortController | null>(null);
+  const summaryAbortRef = useRef<AbortController | null>(null);
+  const copyTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      activityAbortRef.current?.abort();
+      summaryAbortRef.current?.abort();
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     const previousTitle = document.title;
@@ -255,222 +439,127 @@ export default function DashboardDetailPage() {
       document.title = previousTitle;
     };
   }, [dashboard?.name]);
-  const [dashboardError, setDashboardError] = useState<string | null>(null);
-
-  const [since, setSince] = useState(() =>
-    formatDateTimeLocalValue(
-      new Date(
-        roundUpToQuarterHour(new Date()).getTime() -
-          7 * 24 * 60 * 60 * 1000,
-      ),
-    ),
-  );
-  const [until, setUntil] = useState(() =>
-    formatDateTimeLocalValue(roundUpToQuarterHour(new Date())),
-  );
-  const [activity, setActivity] = useState<ActivityData | null>(null);
-  const [selectedContributor, setSelectedContributor] = useState("");
-  const [isLoadingActivity, setIsLoadingActivity] = useState(false);
-  const [activityError, setActivityError] = useState<string | null>(null);
-  const [summary, setSummary] = useState<string | null>(null);
-  const [isGeneratingSummary, setIsGeneratingSummary] = useState(false);
-  const [summaryError, setSummaryError] = useState<string | null>(null);
-
-  const [isEditing, setIsEditing] = useState(false);
-  const [editName, setEditName] = useState("");
-  const [editRepos, setEditRepos] = useState<Set<string>>(new Set());
-  const [manualRepo, setManualRepo] = useState("");
-  const [repoSearch, setRepoSearch] = useState("");
-  const [userRepos, setUserRepos] = useState<GithubRepository[]>([]);
-  const [isLoadingRepos, setIsLoadingRepos] = useState(false);
-  const [isSavingEdit, setIsSavingEdit] = useState(false);
-  const [editError, setEditError] = useState<string | null>(null);
-
-  useEffect(() => {
-    const checkToken = () => {
-      const raw = localStorage.getItem("githubRepositoriesViewer-accessToken");
-      if (raw) {
-        const decrypted = decrypt(raw);
-        if (decrypted) setToken(decrypted);
-      }
-      setTokenChecked(true);
-    };
-    checkToken();
-    const interval = setInterval(checkToken, 1000);
-    return () => clearInterval(interval);
-  }, []);
 
   useEffect(() => {
     if (!token || !id) return;
+    let active = true;
     const fetchDashboard = async () => {
+      setDashboardError(null);
       try {
         const res = await fetch(`/api/dashboards/${id}`, {
           headers: { Authorization: `token ${token}` },
         });
-        if (!res.ok) throw new Error("Dashboard not found");
+        if (!res.ok) {
+          if (res.status === 401 || res.status === 403) {
+            throw new Error(
+              "Unauthorized. Check your GitHub connection and try again.",
+            );
+          }
+          if (res.status === 404) {
+            throw new Error("Dashboard not found.");
+          }
+          throw new Error(`Failed to load dashboard (${res.status}).`);
+        }
         const data = await res.json();
-        setDashboard(data);
+        if (active) setDashboard(data);
       } catch (e) {
-        setDashboardError(e instanceof Error ? e.message : "Unknown error");
+        if (active) {
+          setDashboardError(e instanceof Error ? e.message : "Unknown error");
+        }
       }
     };
-    fetchDashboard();
+    void fetchDashboard();
+    return () => {
+      active = false;
+    };
   }, [token, id]);
 
-  const loadActivity = async () => {
-    if (!token) return;
-    const sinceDate = new Date(since);
-    const untilDate = new Date(until);
-    if (
-      !since ||
-      !until ||
-      Number.isNaN(sinceDate.getTime()) ||
-      Number.isNaN(untilDate.getTime())
-    ) {
-      setActivityError("Select both a start and end date and time.");
-      return;
-    }
-    if (sinceDate > untilDate) {
-      setActivityError("Start date and time must be before end date and time.");
-      return;
-    }
-    setIsLoadingActivity(true);
-    setActivityError(null);
-    setSummary(null);
-    try {
-      const params = new URLSearchParams({
-        since: sinceDate.toISOString(),
-        until: untilDate.toISOString(),
-      });
-      const res = await fetch(`/api/dashboards/${id}/activity?${params}`, {
-        headers: { Authorization: `token ${token}` },
-      });
-      if (!res.ok) throw new Error("Failed to load activity");
-      const data: ActivityData = await res.json();
-      setActivity(data);
-      setSelectedContributor("");
-    } catch (e) {
-      setActivityError(e instanceof Error ? e.message : "Unknown error");
-    } finally {
-      setIsLoadingActivity(false);
-    }
-  };
-
-  const generateSummary = async () => {
-    if (!filteredActivity || !token) return;
-    setIsGeneratingSummary(true);
-    setSummaryError(null);
-    try {
-      const res = await fetch(`/api/dashboards/${id}/summary`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `token ${token}`,
-        },
-        body: JSON.stringify({
-          activity: filteredActivity,
-          since: filteredActivity.since,
-          until: filteredActivity.until,
-        }),
-      });
-      if (!res.ok) {
-        const data = await res.json();
-        throw new Error(data.error ?? "Failed to generate summary");
+  const loadActivity = useCallback(
+    async (sinceVal: string, untilVal: string) => {
+      if (!token || !id) return;
+      const sinceDate = new Date(sinceVal);
+      const untilDate = new Date(untilVal);
+      if (
+        !sinceVal ||
+        !untilVal ||
+        Number.isNaN(sinceDate.getTime()) ||
+        Number.isNaN(untilDate.getTime())
+      ) {
+        setActivityError("Select both a start and end date and time.");
+        return;
       }
-      const data = await res.json();
-      setSummary(data.summary);
-    } catch (e) {
-      setSummaryError(e instanceof Error ? e.message : "Unknown error");
-    } finally {
-      setIsGeneratingSummary(false);
-    }
-  };
-
-  const openEdit = async () => {
-    if (!dashboard) return;
-    setIsEditing(true);
-    setEditName(dashboard.name);
-    setEditRepos(new Set(dashboard.repositories.map((r) => r.repoFullName)));
-    setManualRepo("");
-    setRepoSearch("");
-    setEditError(null);
-
-    if (!token || userRepos.length > 0) return;
-    setIsLoadingRepos(true);
-    try {
-      const res = await fetch(
-        "https://api.github.com/user/repos?sort=updated&per_page=100",
-        { headers: { Authorization: `token ${token}` } },
-      );
-      if (res.ok) {
-        const data: GithubRepository[] = await res.json();
-        setUserRepos(Array.isArray(data) ? data : []);
+      if (sinceDate > untilDate) {
+        setActivityError(
+          "Start date and time must be before end date and time.",
+        );
+        return;
       }
-    } catch {
-      // fall back to manual entry
-    } finally {
-      setIsLoadingRepos(false);
-    }
-  };
 
-  const toggleEditRepo = (fullName: string) => {
-    setEditRepos((prev) => {
-      const next = new Set(prev);
-      if (next.has(fullName)) next.delete(fullName);
-      else next.add(fullName);
-      return next;
-    });
-  };
+      activityAbortRef.current?.abort();
+      summaryAbortRef.current?.abort();
+      const controller = new AbortController();
+      activityAbortRef.current = controller;
 
-  const addManualEditRepo = () => {
-    const trimmed = manualRepo.trim();
-    if (!trimmed) return;
-    setEditRepos((prev) => new Set(prev).add(trimmed));
-    setManualRepo("");
-  };
-
-  const saveEdit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!token || !id) return;
-    const name = editName.trim();
-    if (!name) {
-      setEditError("Name is required");
-      return;
-    }
-    setIsSavingEdit(true);
-    setEditError(null);
-    try {
-      const res = await fetch(`/api/dashboards/${id}`, {
-        method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `token ${token}`,
-        },
-        body: JSON.stringify({
-          name,
-          repositories: Array.from(editRepos),
-        }),
-      });
-      if (!res.ok) throw new Error("Failed to save dashboard");
-      const data = await res.json();
-      setDashboard(data);
-      setIsEditing(false);
-      setActivity(null);
+      setIsLoadingActivity(true);
+      setActivityError(null);
       setSummary(null);
-    } catch (err) {
-      setEditError(err instanceof Error ? err.message : "Unknown error");
-    } finally {
-      setIsSavingEdit(false);
-    }
-  };
-
-  const filteredUserRepos = userRepos.filter((r) =>
-    r.full_name.toLowerCase().includes(repoSearch.toLowerCase()),
+      setSummaryError(null);
+      setIsGeneratingSummary(false);
+      try {
+        const params = new URLSearchParams({
+          since: sinceDate.toISOString(),
+          until: untilDate.toISOString(),
+        });
+        const res = await fetch(`/api/dashboards/${id}/activity?${params}`, {
+          headers: { Authorization: `token ${token}` },
+          signal: controller.signal,
+        });
+        if (!res.ok) {
+          let message = "Failed to load activity.";
+          try {
+            const errData = await res.json();
+            if (errData?.error) message = errData.error;
+          } catch {
+            // Non-JSON error body
+          }
+          throw new Error(message);
+        }
+        const data: ActivityData = await res.json();
+        if (!controller.signal.aborted) {
+          setActivity(data);
+          setSelectedContributor("");
+        }
+      } catch (e) {
+        if ((e as Error).name !== "AbortError") {
+          setActivityError(e instanceof Error ? e.message : "Unknown error");
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setIsLoadingActivity(false);
+        }
+      }
+    },
+    [token, id],
   );
+
+  // Auto-load initial 7d activity once dashboard metadata is ready
+  useEffect(() => {
+    if (!dashboard || !token) return;
+    if (autoLoadedForDashboardRef.current === dashboard.id) return;
+    autoLoadedForDashboardRef.current = dashboard.id;
+    void loadActivity(since, until);
+  }, [dashboard, token, loadActivity, since, until]);
+
+  const applyPreset = (preset: Exclude<PresetKey, "custom">, days: number) => {
+    const next = makeRangeForDays(days);
+    setActivePreset(preset);
+    setSince(next.since);
+    setUntil(next.until);
+    void loadActivity(next.since, next.until);
+  };
 
   const contributorOptions = useMemo(() => {
     if (!activity) return [];
-
     const contributors = new Set<string>();
     for (const repo of activity.repos) {
       for (const commit of repo.commits) {
@@ -483,11 +572,10 @@ export default function DashboardDetailPage() {
         if (issue.user.login) contributors.add(issue.user.login);
       }
     }
-
     return Array.from(contributors).sort((a, b) => a.localeCompare(b));
   }, [activity]);
 
-  const filteredActivity = (() => {
+  const filteredActivity = useMemo(() => {
     if (!activity) return null;
     if (!selectedContributor) return activity;
 
@@ -504,295 +592,518 @@ export default function DashboardDetailPage() {
         );
         return { ...repo, commits, pulls, issues };
       })
-      .filter((repo) => repo.commits.length + repo.pulls.length + repo.issues.length > 0);
+      .filter(
+        (repo) =>
+          repo.commits.length + repo.pulls.length + repo.issues.length > 0,
+      );
 
     return { ...activity, repos };
-  })();
+  }, [activity, selectedContributor]);
 
-  if (!tokenChecked) {
+  const totals = useMemo(() => {
+    if (!filteredActivity) return { commits: 0, pulls: 0, issues: 0 };
+    return filteredActivity.repos.reduce(
+      (acc, r) => ({
+        commits: acc.commits + r.commits.length,
+        pulls: acc.pulls + r.pulls.length,
+        issues: acc.issues + r.issues.length,
+      }),
+      { commits: 0, pulls: 0, issues: 0 },
+    );
+  }, [filteredActivity]);
+
+  const generateSummary = async () => {
+    if (!filteredActivity || !token) return;
+    summaryAbortRef.current?.abort();
+    const controller = new AbortController();
+    summaryAbortRef.current = controller;
+
+    setIsGeneratingSummary(true);
+    setSummaryError(null);
+    try {
+      const res = await fetch(`/api/dashboards/${id}/summary`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `token ${token}`,
+        },
+        body: JSON.stringify({
+          activity: filteredActivity,
+          since: filteredActivity.since,
+          until: filteredActivity.until,
+        }),
+        signal: controller.signal,
+      });
+      if (!res.ok) {
+        const data = await res.json();
+        throw new Error(data.error ?? "Failed to generate summary.");
+      }
+      const data = await res.json();
+      if (!controller.signal.aborted) {
+        setSummary(data.summary);
+      }
+    } catch (e) {
+      if ((e as Error).name !== "AbortError") {
+        setSummaryError(e instanceof Error ? e.message : "Unknown error");
+      }
+    } finally {
+      if (!controller.signal.aborted) {
+        setIsGeneratingSummary(false);
+      }
+    }
+  };
+
+  const copySummary = async () => {
+    if (!summary) return;
+    try {
+      await navigator.clipboard.writeText(summary);
+      setCopiedSummary(true);
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+      copyTimerRef.current = window.setTimeout(() => {
+        setCopiedSummary(false);
+        copyTimerRef.current = null;
+      }, 1800);
+    } catch {
+      // Clipboard unavailable
+    }
+  };
+
+  const handleContributorChange = (contributor: string) => {
+    summaryAbortRef.current?.abort();
+    setSelectedContributor(contributor);
+    setSummary(null);
+    setSummaryError(null);
+    setIsGeneratingSummary(false);
+  };
+
+  const handleSaveEdit = async (payload: {
+    name: string;
+    repositories: string[];
+  }) => {
+    if (!token || !id) return;
+    const res = await fetch(`/api/dashboards/${id}`, {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `token ${token}`,
+      },
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) throw new Error("Failed to save dashboard.");
+    const data = await res.json();
+    setDashboard(data);
+    setIsEditing(false);
+    setSummary(null);
+    notifyDashboardsChanged();
+    void loadActivity(since, until);
+  };
+
+  if (!checked) {
     return (
-      <main className="py-12 px-4 mx-auto max-w-7xl sm:px-8">
-        <p className="text-gray-500">Loading...</p>
+      <main className="mx-auto max-w-6xl px-5 py-10 sm:px-8">
+        <div className="h-8 w-56 animate-pulse rounded bg-border/60" />
       </main>
     );
   }
 
-  if (!token) {
+  if (!isSignedIn || !token) {
     return (
-      <main className="py-12 px-4 mx-auto max-w-7xl sm:px-8">
-        <p className="text-orange-600">Sign in to view this dashboard.</p>
+      <main>
+        <header className="border-b border-border bg-surface">
+          <div className="mx-auto max-w-6xl px-5 py-6 sm:px-8">
+            <Link
+              href="/dashboards"
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-muted hover:text-ink"
+            >
+              <LuArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+              Dashboards
+            </Link>
+            <h1 className="mt-2 text-2xl font-bold tracking-tight text-ink">
+              Dashboard
+            </h1>
+          </div>
+        </header>
+        <TokenSetter
+          heading="Connect GitHub to view this dashboard"
+          description="Sign in with GitHub OAuth or a personal access token to load repository activity and AI summaries."
+        />
       </main>
     );
   }
 
   if (dashboardError) {
     return (
-      <main className="py-12 px-4 mx-auto max-w-7xl sm:px-8">
-        <p className="text-red-700">{dashboardError}</p>
-        <Link href="/dashboards" className="text-sm text-blue-600 underline mt-2 inline-block">
-          ← Back to dashboards
-        </Link>
+      <main className="mx-auto max-w-6xl px-5 py-12 sm:px-8">
+        <div className="rounded-xl border border-red-200 bg-red-50 p-6">
+          <p className="text-sm font-semibold text-red-800">{dashboardError}</p>
+          <Link
+            href="/dashboards"
+            className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-ink underline"
+          >
+            <LuArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+            Back to dashboards
+          </Link>
+        </div>
       </main>
     );
   }
 
   if (!dashboard) {
     return (
-      <main className="py-12 px-4 mx-auto max-w-7xl sm:px-8">
-        <p className="text-gray-500">Loading...</p>
+      <main className="mx-auto max-w-6xl px-5 py-10 sm:px-8">
+        <div className="h-7 w-48 animate-pulse rounded bg-border/60" />
+        <div className="mt-4 h-4 w-80 animate-pulse rounded bg-border/50" />
+        <div className="mt-8 space-y-3">
+          <div className="h-32 animate-pulse rounded-xl border border-border bg-surface" />
+          <div className="h-32 animate-pulse rounded-xl border border-border bg-surface" />
+        </div>
       </main>
     );
   }
 
   return (
-    <main className="py-12 px-4 mx-auto max-w-7xl sm:px-8">
-      <div className="mb-6">
-        <Link href="/dashboards" className="text-sm text-gray-500 hover:text-gray-900">
-          ← Dashboards
-        </Link>
-        <div className="flex justify-between items-start gap-4 mt-2">
-          <h1 className="text-2xl font-bold sm:text-4xl">{dashboard.name}</h1>
-          {!isEditing && (
-            <button
-              className="py-2 px-4 text-sm rounded-md border hover:bg-gray-50"
-              onClick={openEdit}
-            >
-              Edit
-            </button>
-          )}
-        </div>
-        <p className="text-sm text-gray-500 mt-1">
-          {dashboard.repositories.length} repo
-          {dashboard.repositories.length !== 1 ? "s" : ""}:{" "}
-          {dashboard.repositories.map((r, index) => (
-            <span key={r.id}>
-              <a
-                href={getRepoUrl(r.repoFullName)}
-                target="_blank"
-                rel="noreferrer"
-                className="hover:underline"
-              >
-                {r.repoFullName}
-              </a>
-              {index < dashboard.repositories.length - 1 ? ", " : ""}
-            </span>
-          ))}
-        </p>
-      </div>
+    <main>
+      {/* Page Header */}
+      <header className="border-b border-border bg-surface">
+        <div className="mx-auto max-w-6xl px-5 py-5 sm:px-8">
+          <Link
+            href="/dashboards"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-muted transition-colors hover:text-ink"
+          >
+            <LuArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+            All Dashboards
+          </Link>
 
-      {isEditing && (
-        <form className="mb-6 p-4 border rounded-md" onSubmit={saveEdit}>
-          <h2 className="text-lg font-semibold mb-4">Edit Dashboard</h2>
-          <div className="grid gap-4">
-            <div>
-              <label className="text-sm font-bold block mb-1" htmlFor="editName">
-                Name
-              </label>
-              <input
-                id="editName"
-                className="py-2 px-3 w-full leading-tight text-gray-700 rounded-sm border appearance-none focus:outline-hidden focus:shadow-outline"
-                value={editName}
-                onChange={(e) => setEditName(e.target.value)}
-                required
-              />
+          <div className="mt-2 flex flex-wrap items-start justify-between gap-4">
+            <div className="min-w-0">
+              <h1 className="text-2xl font-bold tracking-tight text-ink sm:text-[28px]">
+                {dashboard.name}
+              </h1>
+              <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                {dashboard.repositories.map((r) => (
+                  <a
+                    key={r.id}
+                    href={getRepoUrl(r.repoFullName)}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="rounded-md border border-border bg-surface-subtle px-2 py-0.5 font-mono text-[11px] text-ink-secondary transition-colors hover:border-border-strong hover:text-ink"
+                  >
+                    {r.repoFullName}
+                  </a>
+                ))}
+              </div>
             </div>
 
-            <div>
-              <p className="text-sm font-bold mb-1">Repositories</p>
-              {editRepos.size > 0 && (
-                <div className="flex flex-wrap gap-2 mb-2">
-                  {Array.from(editRepos).map((r) => (
-                    <span
-                      key={r}
-                      className="flex items-center gap-1 py-1 px-2 text-sm bg-slate-100 rounded"
-                    >
-                      {r}
-                      <button
-                        type="button"
-                        className="text-gray-500 hover:text-red-600"
-                        onClick={() => toggleEditRepo(r)}
-                      >
-                        ×
-                      </button>
-                    </span>
-                  ))}
-                </div>
-              )}
+            {!isEditing && (
+              <button
+                type="button"
+                onClick={() => setIsEditing(true)}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-border-strong bg-surface px-3.5 py-2 text-xs font-semibold text-ink transition-colors hover:bg-surface-hover cursor-pointer"
+              >
+                <LuPencil className="h-3.5 w-3.5" aria-hidden="true" />
+                Edit Dashboard
+              </button>
+            )}
+          </div>
+        </div>
+      </header>
 
-              {isLoadingRepos ? (
-                <p className="text-sm text-gray-500">Loading your repos...</p>
-              ) : userRepos.length > 0 ? (
-                <div>
-                  <input
-                    className="py-2 px-3 w-full leading-tight text-gray-700 rounded-sm border appearance-none focus:outline-hidden focus:shadow-outline mb-2"
-                    placeholder="Search repos..."
-                    value={repoSearch}
-                    onChange={(e) => setRepoSearch(e.target.value)}
+      {/* Sticky Activity Controls Bar */}
+      <div className="sticky top-14 z-20 border-b border-border bg-surface-subtle lg:top-0">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-end gap-3 px-5 py-3 sm:px-8">
+          {/* Quick Presets */}
+          <div>
+            <span className="mb-1 block text-[11px] font-semibold text-ink-muted">
+              Quick range
+            </span>
+            <div className="inline-flex rounded-lg border border-border-strong bg-surface p-0.5">
+              {PRESETS.map((preset) => (
+                <button
+                  key={preset.key}
+                  type="button"
+                  aria-pressed={activePreset === preset.key}
+                  onClick={() => applyPreset(preset.key, preset.days)}
+                  className={`rounded-md px-2.5 py-1 font-mono text-xs font-semibold transition-colors cursor-pointer ${
+                    activePreset === preset.key
+                      ? "bg-accent text-white"
+                      : "text-ink-secondary hover:text-ink"
+                  }`}
+                >
+                  {preset.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Since / Until Inputs */}
+          <div>
+            <label
+              htmlFor="since"
+              className="mb-1 block text-[11px] font-semibold text-ink-muted"
+            >
+              Since
+            </label>
+            <input
+              id="since"
+              type="datetime-local"
+              value={since}
+              onChange={(e) => {
+                setSince(e.target.value);
+                setActivePreset("custom");
+              }}
+              step="900"
+              className="rounded-lg border border-border-strong bg-surface px-2.5 py-1.5 font-mono text-xs text-ink focus:border-accent"
+            />
+          </div>
+
+          <div>
+            <label
+              htmlFor="until"
+              className="mb-1 block text-[11px] font-semibold text-ink-muted"
+            >
+              Until
+            </label>
+            <input
+              id="until"
+              type="datetime-local"
+              value={until}
+              onChange={(e) => {
+                setUntil(e.target.value);
+                setActivePreset("custom");
+              }}
+              step="900"
+              className="rounded-lg border border-border-strong bg-surface px-2.5 py-1.5 font-mono text-xs text-ink focus:border-accent"
+            />
+          </div>
+
+          <button
+            type="button"
+            onClick={() => void loadActivity(since, until)}
+            disabled={isLoadingActivity}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-border-strong bg-surface px-3.5 py-1.5 text-xs font-semibold text-ink transition-colors hover:bg-surface-hover disabled:opacity-50 cursor-pointer"
+          >
+            <LuRefreshCw
+              className={`h-3.5 w-3.5 ${isLoadingActivity ? "animate-spin" : ""}`}
+              aria-hidden="true"
+            />
+            {isLoadingActivity ? "Loading..." : "Load"}
+          </button>
+
+          {/* Contributor Filter & AI Summary Action */}
+          {activity && (
+            <div className="flex flex-wrap items-end gap-2.5 lg:ml-auto">
+              <div>
+                <label
+                  htmlFor="contributor"
+                  className="mb-1 block text-[11px] font-semibold text-ink-muted"
+                >
+                  Contributor
+                </label>
+                <div className="relative">
+                  <LuUsers
+                    className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-ink-muted"
+                    aria-hidden="true"
                   />
-                  <div className="max-h-48 overflow-y-auto border rounded p-2 grid gap-1">
-                    {filteredUserRepos.map((repo) => (
-                      <label
-                        key={repo.id}
-                        className="flex items-center gap-2 text-sm cursor-pointer hover:bg-gray-50 px-1 py-0.5 rounded"
-                      >
-                        <input
-                          type="checkbox"
-                          checked={editRepos.has(repo.full_name)}
-                          onChange={() => toggleEditRepo(repo.full_name)}
-                        />
-                        {repo.full_name}
-                      </label>
+                  <select
+                    id="contributor"
+                    value={selectedContributor}
+                    onChange={(e) => handleContributorChange(e.target.value)}
+                    className="rounded-lg border border-border-strong bg-surface py-1.5 pr-7 pl-8 text-xs font-medium text-ink focus:border-accent"
+                  >
+                    <option value="">All contributors</option>
+                    {contributorOptions.map((contributor) => (
+                      <option key={contributor} value={contributor}>
+                        {contributor}
+                      </option>
                     ))}
-                  </div>
+                  </select>
                 </div>
-              ) : null}
+              </div>
 
-              <div className="flex gap-2 mt-2">
-                <input
-                  className="py-2 px-3 flex-1 leading-tight text-gray-700 rounded-sm border appearance-none focus:outline-hidden focus:shadow-outline"
-                  placeholder="Add manually: owner/repo"
-                  value={manualRepo}
-                  onChange={(e) => setManualRepo(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") {
-                      e.preventDefault();
-                      addManualEditRepo();
-                    }
-                  }}
+              <button
+                type="button"
+                onClick={() => void generateSummary()}
+                disabled={
+                  isGeneratingSummary ||
+                  !filteredActivity ||
+                  filteredActivity.repos.length === 0
+                }
+                className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3.5 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
+              >
+                <LuSparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                {isGeneratingSummary ? "Summarizing..." : "AI Summary"}
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Main Content */}
+      <div className="mx-auto max-w-6xl px-5 py-6 sm:px-8">
+        {isEditing && (
+          <div className="mb-6">
+            <DashboardForm
+              title="Edit Dashboard"
+              submitLabel="Save Changes"
+              submittingLabel="Saving..."
+              token={token}
+              initialName={dashboard.name}
+              initialRepos={dashboard.repositories.map((r) => r.repoFullName)}
+              onCancel={() => setIsEditing(false)}
+              onSubmit={handleSaveEdit}
+            />
+          </div>
+        )}
+
+        {activityError && (
+          <div
+            role="alert"
+            className="mb-6 flex items-center gap-2.5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
+          >
+            <LuCircleAlert className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>{activityError}</span>
+          </div>
+        )}
+
+        {summaryError && (
+          <div
+            role="alert"
+            className="mb-6 flex items-center justify-between gap-2.5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
+          >
+            <div className="flex items-center gap-2.5">
+              <LuCircleAlert className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>{summaryError}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setSummaryError(null)}
+              className="rounded p-1 hover:bg-red-100 cursor-pointer"
+              aria-label="Dismiss error"
+            >
+              <LuX className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          </div>
+        )}
+
+        {/* AI Summary Panel (appears prominently at top when generated) */}
+        {summary && (
+          <section className="mb-6 overflow-hidden rounded-xl border border-accent-border/60 bg-surface">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-accent-soft/45 px-5 py-3">
+              <div className="flex items-center gap-2">
+                <LuSparkles
+                  className="h-4 w-4 text-accent"
+                  aria-hidden="true"
                 />
+                <h2 className="text-sm font-bold text-ink">
+                  AI Activity Summary
+                </h2>
+                {selectedContributor && (
+                  <span className="rounded bg-surface px-2 py-0.5 font-mono text-[11px] text-ink-secondary">
+                    @{selectedContributor}
+                  </span>
+                )}
+              </div>
+              <div className="flex items-center gap-2">
                 <button
                   type="button"
-                  className="py-2 px-4 text-sm rounded-md border hover:bg-gray-50"
-                  onClick={addManualEditRepo}
+                  onClick={() => void copySummary()}
+                  className="inline-flex items-center gap-1.5 rounded-md border border-border-strong bg-surface px-2.5 py-1 text-xs font-semibold text-ink transition-colors hover:bg-surface-hover cursor-pointer"
                 >
-                  Add
+                  {copiedSummary ? (
+                    <>
+                      <LuCheck
+                        className="h-3.5 w-3.5 text-emerald-700"
+                        aria-hidden="true"
+                      />
+                      Copied
+                    </>
+                  ) : (
+                    <>
+                      <LuCopy className="h-3.5 w-3.5" aria-hidden="true" />
+                      Copy markdown
+                    </>
+                  )}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSummary(null)}
+                  className="rounded-md p-1 text-ink-muted hover:bg-surface hover:text-ink cursor-pointer"
+                  aria-label="Dismiss summary"
+                >
+                  <LuX className="h-4 w-4" aria-hidden="true" />
                 </button>
               </div>
             </div>
-
-            {editError && <p className="text-sm text-red-700">{editError}</p>}
-
-            <div className="flex gap-2 justify-end">
-              <button
-                type="button"
-                className="py-2 px-4 text-sm rounded-md border hover:bg-gray-50"
-                onClick={() => setIsEditing(false)}
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                disabled={isSavingEdit}
-                className="py-2 px-4 text-sm text-white rounded-md bg-slate-900 hover:bg-slate-800 disabled:opacity-50"
-              >
-                {isSavingEdit ? "Saving..." : "Save"}
-              </button>
+            <div className="prose prose-sm max-w-[72ch] px-5 py-4 text-ink">
+              <Streamdown>{summary}</Streamdown>
             </div>
+          </section>
+        )}
+
+        {/* Loading Skeletons */}
+        {isLoadingActivity && !activity && (
+          <div className="space-y-3.5">
+            <div className="h-11 animate-pulse rounded-lg border border-border bg-surface" />
+            <div className="h-40 animate-pulse rounded-xl border border-border bg-surface" />
+            <div className="h-40 animate-pulse rounded-xl border border-border bg-surface" />
           </div>
-        </form>
-      )}
+        )}
 
-      {/* Date and time range controls */}
-      <div className="flex flex-wrap gap-4 items-end mb-6 p-4 border rounded-md">
-        <div>
-          <label className="text-sm font-bold block mb-1" htmlFor="since">
-            Since
-          </label>
-          <input
-            id="since"
-            type="datetime-local"
-            className="py-2 px-3 leading-tight text-gray-700 rounded-sm border appearance-none focus:outline-hidden focus:shadow-outline"
-            value={since}
-            onChange={(e) => setSince(e.target.value)}
-            step="900"
-          />
-        </div>
-        <div>
-          <label className="text-sm font-bold block mb-1" htmlFor="until">
-            Until
-          </label>
-          <input
-            id="until"
-            type="datetime-local"
-            className="py-2 px-3 leading-tight text-gray-700 rounded-sm border appearance-none focus:outline-hidden focus:shadow-outline"
-            value={until}
-            onChange={(e) => setUntil(e.target.value)}
-            step="900"
-          />
-        </div>
-        <button
-          className="py-2 px-4 text-white rounded-md bg-slate-900 hover:bg-slate-800 disabled:opacity-50"
-          onClick={loadActivity}
-          disabled={isLoadingActivity}
-        >
-          {isLoadingActivity ? "Loading..." : "Load Activity"}
-        </button>
-      </div>
-
-      {activityError && (
-        <p className="text-red-700 mb-4">{activityError}</p>
-      )}
-
-      {activity && (
-        <>
-          <div className="mb-4">
-            <label className="text-sm font-bold block mb-1" htmlFor="contributor">
-              Contributor
-            </label>
-            <select
-              id="contributor"
-              className="py-2 px-3 leading-tight text-gray-700 rounded-sm border bg-white focus:outline-hidden focus:shadow-outline"
-              value={selectedContributor}
-              onChange={(e) => {
-                setSelectedContributor(e.target.value);
-                setSummary(null);
-                setSummaryError(null);
-              }}
-            >
-              <option value="">All contributors</option>
-              {contributorOptions.map((contributor) => (
-                <option key={contributor} value={contributor}>
-                  {contributor}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="grid gap-4 mb-6">
-            {filteredActivity?.repos.map((repo) => (
-              <RepoSection key={repo.repoFullName} repo={repo} />
-            ))}
-          </div>
-
-          {filteredActivity && filteredActivity.repos.length === 0 && (
-            <p className="text-sm text-gray-500 mb-6">
-              No activity found for contributor <span className="font-medium">{selectedContributor}</span> in this date range.
-            </p>
-          )}
-
-          <div className="flex items-center gap-4 mb-6">
-            <button
-              className="py-2 px-4 text-white rounded-md bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50"
-              onClick={generateSummary}
-              disabled={isGeneratingSummary || !filteredActivity || filteredActivity.repos.length === 0}
-            >
-              {isGeneratingSummary ? "Generating..." : "Generate Summary"}
-            </button>
-            {summaryError && (
-              <p className="text-sm text-red-700">{summaryError}</p>
-            )}
-          </div>
-
-          {summary && (
-            <div className="p-4 border rounded-md bg-gray-50">
-              <h2 className="text-lg font-semibold mb-3">AI Summary</h2>
-              <div className="prose prose-sm max-w-none">
-                <Streamdown>{summary}</Streamdown>
+        {/* Activity Ledger Bar + Repo Bands */}
+        {activity && filteredActivity && (
+          <>
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-surface px-4 py-2.5 text-xs">
+              <div className="flex flex-wrap items-center gap-4 font-mono tabular-nums text-ink-secondary">
+                <span>
+                  <strong className="text-ink">{totals.commits}</strong> commits
+                </span>
+                <span>
+                  <strong className="text-ink">{totals.pulls}</strong> pull
+                  requests
+                </span>
+                <span>
+                  <strong className="text-ink">{totals.issues}</strong> issues
+                </span>
               </div>
+              <span className="font-mono text-[11px] tabular-nums text-ink-muted">
+                {formatDateTime(activity.since)} &rarr;{" "}
+                {formatDateTime(activity.until)}
+              </span>
             </div>
-          )}
-        </>
-      )}
+
+            {filteredActivity.repos.length === 0 ? (
+              <div className="rounded-xl border border-border bg-surface px-6 py-12 text-center">
+                <p className="text-sm font-semibold text-ink">
+                  {selectedContributor
+                    ? `No activity for @${selectedContributor} in this time range`
+                    : "No activity found in this time range"}
+                </p>
+                <p className="mt-1 text-xs text-ink-secondary">
+                  Try widening the date range with a preset above or clearing
+                  the contributor filter.
+                </p>
+                {selectedContributor && (
+                  <button
+                    type="button"
+                    onClick={() => handleContributorChange("")}
+                    className="mt-4 rounded-lg border border-border-strong bg-surface px-3.5 py-1.5 text-xs font-semibold text-ink hover:bg-surface-hover cursor-pointer"
+                  >
+                    Show all contributors
+                  </button>
+                )}
+              </div>
+            ) : (
+              <div className="space-y-3.5">
+                {filteredActivity.repos.map((repo) => (
+                  <RepoActivityBand key={repo.repoFullName} repo={repo} />
+                ))}
+              </div>
+            )}
+          </>
+        )}
+      </div>
     </main>
   );
 }

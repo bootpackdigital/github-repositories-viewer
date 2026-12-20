@@ -1,159 +1,163 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { decrypt } from "../lib/decrypt";
-import { encrypt } from "../lib/encrypt";
+import { useState } from "react";
+import { AiFillGithub } from "react-icons/ai";
+import {
+  LuArrowRight,
+  LuExternalLink,
+  LuEye,
+  LuEyeOff,
+  LuKeyRound,
+  LuShieldCheck,
+} from "react-icons/lu";
+import {
+  GITHUB_CLIENT_ID,
+  savePersonalAccessToken,
+  startOAuthSignIn,
+} from "../lib/useAuthToken";
 
-const GITHUB_CLIENT_ID = process.env.NEXT_PUBLIC_GITHUB_CLIENT_ID;
+export const TokenSetter = ({
+  heading = "Connect your GitHub account",
+  description = "Inspect repositories, collaborators, open pull requests, and multi-repo activity dashboards in one place.",
+}: {
+  heading?: string;
+  description?: string;
+}) => {
+  const [tokenInput, setTokenInput] = useState("");
+  const [showToken, setShowToken] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-const getAuthMethod = () => {
-  if (typeof localStorage === "undefined") return null;
-  return localStorage.getItem("githubRepositoriesViewer-authMethod");
-};
-
-const hasToken = () => {
-  if (typeof localStorage === "undefined") return false;
-  return !!localStorage.getItem("githubRepositoriesViewer-accessToken");
-};
-
-export const TokenSetter = () => {
-  const [isShowingToken, setIsShowingToken] = useState<boolean>(false);
-  const [isOAuth, setIsOAuth] = useState(false);
-  const [isSignedIn, setIsSignedIn] = useState(false);
-
-  useEffect(() => {
-    const timeout = setTimeout(() => {
-      setIsOAuth(getAuthMethod() === "oauth");
-      setIsSignedIn(hasToken());
-    }, 0);
-    return () => clearTimeout(timeout);
-  }, []);
-
-  const getDefaultTokenValue = () => {
-    if (typeof localStorage === "undefined") return "";
-
-    const localStorageValue = localStorage.getItem(
-      "githubRepositoriesViewer-accessToken",
-    );
-
-    if (!localStorageValue) return "";
-
-    return decrypt(localStorageValue);
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = tokenInput.trim();
+    if (!trimmed) {
+      setError("Paste a GitHub personal access token to connect.");
+      return;
+    }
+    setError(null);
+    savePersonalAccessToken(trimmed);
   };
-
-  const handleSignOut = () => {
-    localStorage.removeItem("githubRepositoriesViewer-accessToken");
-    localStorage.removeItem("githubRepositoriesViewer-authMethod");
-    window.location.reload();
-  };
-
-  const handleOAuthSignIn = () => {
-    if (!GITHUB_CLIENT_ID) return;
-
-    const state = crypto.randomUUID();
-    sessionStorage.setItem("githubRepositoriesViewer-oauthState", state);
-
-    const params = new URLSearchParams({
-      client_id: GITHUB_CLIENT_ID,
-      scope: "repo",
-      redirect_uri: `${window.location.origin}/auth/callback`,
-      state,
-    });
-
-    window.location.href = `https://github.com/login/oauth/authorize?${params}`;
-  };
-
-  if (isOAuth && isSignedIn) {
-    return (
-      <div className="grid gap-2 py-2 px-4 mt-8 border">
-        <div className="flex items-center justify-between">
-          <p className="text-sm">Signed in with GitHub OAuth</p>
-          <button
-            className="py-1 px-3 text-sm text-red-700 rounded-md border border-red-700 hover:bg-red-50"
-            onClick={handleSignOut}
-          >
-            Sign out
-          </button>
-        </div>
-      </div>
-    );
-  }
 
   return (
-    <div>
-      <div className="grid gap-2 py-2 px-4 mt-8 border">
+    <section className="mx-auto max-w-xl px-5 py-12 sm:px-8 sm:py-16">
+      <div className="rounded-xl border border-border bg-surface p-6 sm:p-8">
+        <div>
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-rail-bg text-rail-fg">
+              <AiFillGithub className="h-4 w-4" aria-hidden="true" />
+            </span>
+            <h2 className="text-xl font-bold tracking-tight text-ink">
+              {heading}
+            </h2>
+          </div>
+          <p className="mt-2 text-sm leading-relaxed text-ink-secondary">
+            {description}
+          </p>
+        </div>
+
         {GITHUB_CLIENT_ID && (
-          <div className="grid gap-2">
+          <div className="mt-6">
             <button
-              className="flex items-center justify-center gap-2 py-2 px-4 w-full text-white rounded-md bg-slate-900 hover:bg-slate-800"
-              onClick={handleOAuthSignIn}
+              type="button"
+              onClick={startOAuthSignIn}
+              className="flex w-full items-center justify-center gap-2.5 rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-white transition-colors duration-150 hover:bg-accent-hover cursor-pointer"
             >
+              <AiFillGithub className="h-4 w-4" aria-hidden="true" />
               Sign in with GitHub
+              <LuArrowRight className="h-4 w-4" aria-hidden="true" />
             </button>
-            <div className="flex items-center gap-4 my-2">
-              <hr className="flex-1" />
-              <span className="text-sm text-gray-500">
-                or use a personal access token
+
+            <div className="my-6 flex items-center gap-3">
+              <div className="h-px flex-1 bg-border" />
+              <span className="text-xs font-medium text-ink-muted">
+                or connect with a personal access token
               </span>
-              <hr className="flex-1" />
+              <div className="h-px flex-1 bg-border" />
             </div>
           </div>
         )}
-        <label className="text-sm font-bold" htmlFor="githubToken">
-          Github access token
-        </label>
-        <input
-          className="py-2 px-3 w-full leading-tight text-gray-700 rounded-sm border appearance-none focus:outline-hidden focus:shadow-outline"
-          data-1p-ignore
-          defaultValue={getDefaultTokenValue()}
-          id="githubToken"
-          onBlur={() => {
-            setIsShowingToken(false);
-          }}
-          onChange={(event) => {
-            if (typeof localStorage !== "undefined") {
-              localStorage.setItem(
-                "githubRepositoriesViewer-accessToken",
-                encrypt(event.target.value.trim()),
-              );
-              localStorage.removeItem("githubRepositoriesViewer-authMethod");
-            }
-          }}
-          onFocus={() => {
-            setIsShowingToken(true);
-          }}
-          placeholder="ghp_..."
-          type={isShowingToken ? "text" : "password"}
-        />
-        <div className="text-sm p-4">
-          <p className="font-semibold">Instructions</p>
-          <ol className="list-decimal list-inside ml-2">
-            <li>
-              <a
-                className="underline"
-                href="https://github.com/settings/tokens/new?description=Repositories%20Viewer&scopes=repo&default_expires_at=none"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                Generate a token
-              </a>
-              . Make sure the token has enough access to read your repositories
-              and their collaborators.
-            </li>
-            <li>Copy the token and paste it into the input field above.</li>
-          </ol>
-        </div>
-        {isSignedIn && (
-          <div className="flex justify-end pb-2">
+
+        <form onSubmit={handleSubmit} className={GITHUB_CLIENT_ID ? "" : "mt-6"}>
+          <label
+            htmlFor="githubToken"
+            className="block text-sm font-semibold text-ink"
+          >
+            Personal Access Token
+          </label>
+          <p className="mt-1 text-xs text-ink-muted">
+            Requires the <code className="rounded bg-canvas px-1 py-0.5 font-mono text-[11px] text-ink">repo</code> scope to read repositories, collaborators, and pull requests.
+          </p>
+
+          <div className="relative mt-2.5">
+            <LuKeyRound
+              className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-ink-muted"
+              aria-hidden="true"
+            />
+            <input
+              id="githubToken"
+              type={showToken ? "text" : "password"}
+              data-1p-ignore
+              value={tokenInput}
+              onChange={(e) => {
+                setTokenInput(e.target.value);
+                if (error) setError(null);
+              }}
+              placeholder="ghp_xxxxxxxxxxxxxxxxxxxx"
+              className="w-full rounded-lg border border-border-strong bg-surface py-2.5 pr-10 pl-9 font-mono text-sm text-ink placeholder:text-ink-muted transition-colors focus:border-accent"
+            />
             <button
-              className="py-1 px-3 text-sm text-red-700 rounded-md border border-red-700 hover:bg-red-50"
-              onClick={handleSignOut}
+              type="button"
+              onClick={() => setShowToken((s) => !s)}
+              className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded p-1 text-ink-muted transition-colors hover:bg-canvas hover:text-ink"
+              aria-label={showToken ? "Hide token" : "Show token"}
             >
-              Sign out
+              {showToken ? (
+                <LuEyeOff className="h-4 w-4" aria-hidden="true" />
+              ) : (
+                <LuEye className="h-4 w-4" aria-hidden="true" />
+              )}
             </button>
           </div>
-        )}
+
+          {error && (
+            <p className="mt-2 text-xs font-medium text-red-700" role="alert">
+              {error}
+            </p>
+          )}
+
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+            <a
+              href="https://github.com/settings/tokens/new?description=Repositories%20Viewer&scopes=repo&default_expires_at=none"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-secondary underline decoration-border-strong transition-colors hover:text-accent hover:decoration-accent"
+            >
+              Generate a token on GitHub
+              <LuExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+            </a>
+
+            <button
+              type="submit"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white transition-colors duration-150 hover:bg-accent-hover sm:w-auto cursor-pointer"
+            >
+              Save &amp; Connect
+              <LuArrowRight className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </div>
+        </form>
+
+        <div className="mt-6 flex items-start gap-2.5 border-t border-border pt-4 text-xs text-ink-secondary">
+          <LuShieldCheck
+            className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700"
+            aria-hidden="true"
+          />
+          <span>
+            Your token is stored locally in your browser. Requests to GitHub
+            use your token directly and you can sign out anytime from the
+            sidebar.
+          </span>
+        </div>
       </div>
-    </div>
+    </section>
   );
 };

@@ -1,14 +1,25 @@
 import "./globals.css";
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
+import { JetBrains_Mono, Public_Sans } from "next/font/google";
 import Script from "next/script";
-import { Nav } from "./components/Nav";
+import { AppShell } from "./components/AppShell";
 
-const inter = Inter({ subsets: ["latin"] });
+const publicSans = Public_Sans({
+  subsets: ["latin"],
+  variable: "--font-public-sans",
+  display: "swap",
+});
+
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ["latin"],
+  variable: "--font-jetbrains-mono",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   title: "GitHub Repositories Viewer",
-  description: "A simple app to view your Github repositories",
+  description:
+    "Inspect repositories, collaborators, open pull requests, and multi-repo activity dashboards in one workspace.",
 };
 
 export default function RootLayout({
@@ -17,44 +28,14 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en">
-      <body className={inter.className}>
-        <Nav />
-        {children}
-        <footer className="pb-12 mx-auto max-w-lg font-light text-center text-gray-700">
-          <a
-            className="flex justify-center items-center pt-10 space-x-2 w-full"
-            href="https://bootpackdigital.com/?utm_source=github-repository-viewer"
-          >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              alt="Bootpack Digital"
-              loading="lazy"
-              width="300"
-              height="90"
-              src="https://bootpackdigital.com/bpd-color-horizontal.svg"
-            />
-          </a>
-          <p className="block mt-4">
-            Come check out our custom web design, web development, software, and
-            mobile apps at{" "}
-            <a
-              className="text-blue-600 underline"
-              href="https://bootpackdigital.com/?utm_source=github-repository-viewer"
-            >
-              Bootpack Digital
-            </a>
-          </p>
-          <p className="block mt-2 text-sm">
-            <span className="text-xs">&copy;</span>
-            2023-{new Date().getFullYear()} Bootpack Digital, LLC
-          </p>
-        </footer>
+    <html lang="en" className={`${publicSans.variable} ${jetbrainsMono.variable}`}>
+      <body className="font-sans">
+        <AppShell>{children}</AppShell>
         <Script
           src="https://easycustomerfeedback.com/widget/1a27246abc4b4c6db760097e784c9558/embed"
           data-label="Send feedback"
           data-position="right"
-          data-color="#111827"
+          data-color="#005D8F"
           strategy="afterInteractive"
         />
       </body>

@@ -7,27 +7,29 @@ export const metadata: Metadata = {
 
 export default function NotFound() {
   return (
-    <main className="py-12 px-4 mx-auto max-w-7xl sm:px-8">
-      <p className="text-sm font-medium text-gray-500">404</p>
-      <h1 className="mt-2 text-2xl font-bold sm:text-4xl">Page not found</h1>
-      <p className="mt-4 max-w-xl text-gray-700">
-        We couldn&apos;t find that page. It may have been moved, or the link
-        might be mistyped. If you were looking for a dashboard, it may have
-        been deleted.
-      </p>
-      <div className="flex flex-wrap gap-2 mt-8">
-        <Link
-          href="/"
-          className="py-2 px-4 text-white rounded-md bg-slate-900 hover:bg-slate-800"
-        >
-          View repositories
-        </Link>
-        <Link
-          href="/dashboards"
-          className="py-2 px-4 rounded-md border hover:bg-gray-50"
-        >
-          Go to dashboards
-        </Link>
+    <main className="mx-auto max-w-xl px-5 py-16 sm:px-8">
+      <div className="rounded-xl border border-border bg-surface p-6 sm:p-8">
+        <h1 className="text-2xl font-bold tracking-tight text-ink">
+          Page not found
+        </h1>
+        <p className="mt-2 text-sm leading-relaxed text-ink-secondary">
+          We couldn&apos;t find that page. It may have been moved, or if you
+          were opening a dashboard, it may have been deleted.
+        </p>
+        <div className="mt-6 flex flex-wrap gap-2.5">
+          <Link
+            href="/"
+            className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-accent-hover"
+          >
+            View repositories
+          </Link>
+          <Link
+            href="/dashboards"
+            className="rounded-lg border border-border-strong bg-surface px-4 py-2 text-sm font-semibold text-ink transition-colors hover:bg-surface-hover"
+          >
+            Go to dashboards
+          </Link>
+        </div>
       </div>
     </main>
   );
