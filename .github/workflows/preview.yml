@@ -29,7 +29,7 @@ env:
   # app, which lives in the "production" environment).
   DOKPLOY_PREVIEW_PROJECT_ID: WeAYj-bMv1aJ3Til0U4sv
   DOKPLOY_PREVIEW_ENVIRONMENT_ID: rW0RJB71286CHNMmW17hW
-  # Wildcard DNS + Let's Encrypt already cover *.bootpack.work.
+  # Wildcard DNS + Cloudflare Origin Cert already cover *.bootpack.work.
   PREVIEW_HOST_SUFFIX: bootpack.work
 
 jobs:
